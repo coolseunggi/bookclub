@@ -11,11 +11,13 @@ const DEFAULTS: Record<string, boolean> = { book: true, post: true, comment: tru
 const TYPES: Record<string, string> = { pre: "사전글", lead: "발제글", essay: "에세이", after: "후기", free: "질문" };
 const KST = 9 * 3600e3, HOUR = 3600e3;
 
-let cfg: Record<string, string> | null = null;
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
+let cfg: Record<string, string> | null = null, cfgAt = 0;
 async function conf() {
-  if (!cfg) {
+  if (!cfg || Date.now() - cfgAt > 60000) {
     const rows = await sql`select k, v from private.bc_secret`;
     cfg = Object.fromEntries(rows.map((r: any) => [r.k, r.v]));
+    cfgAt = Date.now();
     webpush.setVapidDetails(cfg.vapid_subject, cfg.vapid_public, cfg.vapid_private);
   }
   return cfg;
@@ -129,6 +131,58 @@ async function onDoc(ev: any) {
   return 0;
 }
 
+// ---------- 구글 드라이브 저장 (Apps Script 웹 앱으로 전송) ----------
+const STYLE: Record<string, string> = {
+  "f-serif": "font-family:'Gowun Batang',serif", "f-pen": "font-family:'Nanum Pen Script',cursive;font-size:1.3em",
+  "f-round": "font-family:Jua,sans-serif", "f-bold": "font-family:'Black Han Sans',sans-serif",
+  "sz-s": "font-size:0.85em", "sz-l": "font-size:1.25em", "sz-xl": "font-size:1.6em", "hl": "background-color:#fff27a",
+  "c-red": "color:#d93a27", "c-blue": "color:#2a62d6", "c-green": "color:#1d8a5a", "al-c": "text-align:center",
+};
+const escH = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as Record<string, string>)[c]);
+const inline = (h: string) => h
+  .replace(/class="([^"]*)"/g, (_m, c: string) => `style="${c.split(/\s+/).map((k) => STYLE[k] || "").filter(Boolean).join(";")}"`)
+  .replace(/<blockquote>/g, '<blockquote style="border-left:4px solid #2944c4;margin:8px 0;padding:2px 12px;color:#555">');
+function driveItem(id: string, p: any, books: Record<string, any>, members: Record<string, any>) {
+  const b = books[p.book], w = new Date((Number(p.created) || Date.now()) + KST);
+  const date = `${w.getUTCFullYear()}-${String(w.getUTCMonth() + 1).padStart(2, "0")}-${String(w.getUTCDate()).padStart(2, "0")}`;
+  const type = TYPES[p.type] ?? "글", author = members[p.member]?.name || "누군가";
+  const body = typeof p.html === "string" && p.html.trim()
+    ? inline(p.html)
+    : String(p.text ?? "").split(/\n/).map((l) => `<p>${escH(l) || "&nbsp;"}</p>`).join("");
+  return {
+    id, name: `[${b?.title ?? "책"}] ${date} ${type} - ${author}`,
+    html: `<html><head><meta charset="utf-8"></head><body><h2>${escH(title(b))} · ${escH(type)}</h2><p style="color:#777">${escH(author)} · ${date}${p.edited ? " · 고침" : ""}</p><hr>${body}</body></html>`,
+  };
+}
+async function drive(items: any[]) {
+  const c = await conf();
+  if (!c.drive_url || !items.length) return 0;
+  let ok = 0, err = "";
+  for (let i = 0; i < items.length; i += 15) {
+    try {
+      const r = await fetch(c.drive_url, {
+        method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ secret: c.drive_secret, items: items.slice(i, i + 15) }),
+      });
+      const t = await r.text();
+      let j: any = null;
+      try { j = JSON.parse(t); } catch (_) { /* not json */ }
+      if (j?.ok) ok += Number(j.n) || 0; else err = j?.error || `HTTP ${r.status}: ${t.slice(0, 140)}`;
+    } catch (e) { err = String(e); }
+  }
+  const last = JSON.stringify({ at: Date.now(), ok, error: err });
+  await sql`insert into private.bc_secret (k, v) values ('drive_last', ${last}) on conflict (k) do update set v = excluded.v`;
+  return ok;
+}
+async function drivePost(ev: any) {
+  const [books, members] = await Promise.all([docs("books"), docs("members")]);
+  return drive([driveItem(ev.id, ev.data, books, members)]);
+}
+async function driveSync() {
+  const [books, members, posts] = await Promise.all([docs("books"), docs("members"), docs("posts")]);
+  return drive(Object.entries(posts).map(([id, p]) => driveItem(id, p, books, members)));
+}
+
 async function reminders() {
   const [books, posts, att, members, settings] = await Promise.all(
     ["books", "posts", "att", "members", "settings"].map(docs),
@@ -186,6 +240,14 @@ Deno.serve(async (req) => {
     const c = await conf();
     if (!c.fn_secret || req.headers.get("x-bc-secret") !== c.fn_secret) return new Response("forbidden", { status: 403 });
     const ev = await req.json().catch(() => ({}));
+    if (ev.op === "DRIVE_SYNC") {
+      cfgAt = 0; // 방금 연결한 주소를 바로 읽도록
+      EdgeRuntime.waitUntil(driveSync().catch((e) => console.error("drive sync", e)));
+      return Response.json({ ok: true, drive: "started" });
+    }
+    if (ev.col === "posts" && (ev.op === "INSERT" || ev.op === "UPDATE") && c.drive_url) {
+      EdgeRuntime.waitUntil(drivePost(ev).catch((e) => console.error("drive post", e)));
+    }
     const sent = ev.op === "CRON" ? await reminders() : ev.op === "TEST" ? await send(
       (await subs()).filter((s) => (!ev.member || s.member === ev.member) && (!ev.endpoint || s.endpoint === ev.endpoint)),
       { title: "둥둥 서재 알림 테스트", body: "알림이 잘 와요!", url: "./", tag: "test" },

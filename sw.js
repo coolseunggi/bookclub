@@ -1,5 +1,5 @@
 /* 둥둥 서재 서비스 워커: 오프라인 화면 + 푸시 알림 */
-const CACHE = 'bc-v3';
+const CACHE = 'bc-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png'];
 
 self.addEventListener('install', e => {

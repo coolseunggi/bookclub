@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600&family=Jua&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600&family=Jua&family=Nanum+Pen+Script&family=Song+Myung&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
 <script>
 /* ★ GitHub Pages 같은 곳에 올려서 멤버 누구나 링크로 쓰게 하려면 아래 두 칸만 채우세요.
    1) supabase.com 에서 무료 프로젝트를 만들고, SQL Editor 에서 아래 SQL을 한 번 실행
@@ -45,7 +45,7 @@ window.BC_CONFIG = { supabaseUrl: "https://lkznznqitazfecoevpbh.supabase.co", su
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--g);color:var(--on);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;transition:background-color .4s}
+body{background:var(--g);color:var(--on);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;transition:background-color .4s;word-break:keep-all}
 h1,h2,h3,.serif{font-family:var(--tf);font-weight:700;font-synthesis:none;letter-spacing:-.02em;line-height:1.15;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -94,6 +94,35 @@ button{cursor:pointer}
 .bell b{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--hl);color:#1a1a1a;font-size:13px;line-height:20px;text-align:center;font-weight:600}
 .bell b[hidden]{display:none}
 </style>
+<style>
+.splash{position:fixed;inset:0;z-index:100;background:light-dark(#2944c4,#0b1440);color:#fff;display:grid;place-items:center;padding:24px;transition:opacity .5s;cursor:pointer}
+.splash.out{opacity:0;pointer-events:none}
+.sp-in{max-width:560px;text-align:center;display:grid;gap:10px;justify-items:center}
+.sp-ic{width:84px;height:84px;border-radius:20px;box-shadow:0 10px 24px rgba(0,0,30,.35)}
+.sp-ko{font-family:"Song Myung","Gowun Batang",serif;font-size:clamp(24px,6.4vw,34px);line-height:1.4;margin:14px 0 0;text-wrap:balance}
+.sp-or{font-family:"Cormorant Garamond","Song Myung",serif;font-style:italic;font-size:clamp(17px,4.2vw,21px);opacity:.88;margin:0;text-wrap:balance}
+.sp-or[hidden]{display:none}
+.sp-who{font-size:14px;opacity:.85;margin:4px 0 0}
+.sp-load{font-size:13px;opacity:.65;margin:22px 0 0}
+</style>
+<div class="splash" id="splash" role="status" aria-label="서재를 여는 중"><div class="sp-in"><img class="sp-ic" src="icons/icon-192.png" alt=""><p class="sp-ko" id="spKo"></p><p class="sp-or" id="spOr"></p><p class="sp-who" id="spWho"></p><p class="sp-load">서재를 여는 중… 눌러서 바로 들어가기</p></div></div>
+<script>window.BC_Q=[
+{ko:'좋은 책을 읽는 것은 지난 세기의 가장 훌륭한 사람들과 나누는 대화와 같다.',orig:'La lecture de tous les bons livres est comme une conversation avec les plus honnêtes gens des siècles passés.',who:'르네 데카르트',src:'『방법서설』(1637)'},
+{ko:'읽기는 사람을 풍부하게, 토론은 재빠르게, 쓰기는 정확하게 만든다.',orig:'Reading maketh a full man; conference a ready man; and writing an exact man.',who:'프랜시스 베이컨',src:'「학문에 대하여」, 『수상록』(1625)'},
+{ko:'어떤 책은 맛만 보고, 어떤 책은 삼키고, 몇몇 책은 꼭꼭 씹어 소화해야 한다.',orig:'Some books are to be tasted, others to be swallowed, and some few to be chewed and digested.',who:'프랜시스 베이컨',src:'「학문에 대하여」, 『수상록』(1625)'},
+{ko:'책은 우리 안의 얼어붙은 바다를 깨는 도끼여야 한다.',orig:'Ein Buch muss die Axt sein für das gefrorene Meer in uns.',who:'프란츠 카프카',src:'오스카 폴락에게 보낸 편지(1904)'},
+{ko:'책 한 권을 읽고 인생의 새 시대를 연 사람이 얼마나 많던가.',orig:'How many a man has dated a new era in his life from the reading of a book.',who:'헨리 데이비드 소로',src:'『월든』 「독서」(1854)'},
+{ko:'책은 잘 쓰면 가장 좋은 것이고, 잘못 쓰면 가장 나쁜 것이다.',orig:'Books are the best of things, well used; abused, among the worst.',who:'랠프 월도 에머슨',src:'「미국의 학자」(1837)'},
+{ko:'그림도 대화도 없는 책이 무슨 소용이람?',orig:'“And what is the use of a book,” thought Alice, “without pictures or conversations?”',who:'루이스 캐럴',src:'『이상한 나라의 앨리스』(1865)'},
+{ko:'좋은 소설을 즐기지 못하는 사람은, 신사든 숙녀든 참을 수 없이 둔한 사람이다.',orig:'The person, be it gentleman or lady, who has not pleasure in a good novel, must be intolerably stupid.',who:'제인 오스틴',src:'『노생거 사원』(1817)'},
+{ko:'역시 독서만 한 즐거움은 없다니까!',orig:'I declare after all there is no enjoyment like reading!',who:'제인 오스틴',src:'『오만과 편견』(1813), 캐럴라인 빙리의 말'},
+{ko:'서재에 정원까지 있다면, 더 바랄 것이 없겠네.',orig:'Si hortum in bibliotheca habes, deerit nihil.',who:'키케로',src:'바로에게 보낸 편지(기원전 46년)'},
+{ko:'하루라도 책을 읽지 않으면 입안에 가시가 돋는다.',orig:'一日不讀書 口中生荊棘',who:'안중근',src:'뤼순 감옥에서 쓴 유묵(1910), 본래 『추구』의 구절'},
+{ko:'어디에나 있는 사람은 아무 데도 없다.',orig:'Nusquam est qui ubique est.',who:'세네카',src:'『루킬리우스에게 보낸 편지』 2 — 이 책 저 책 떠도는 독서를 두고'},
+{ko:'행운을 빕니다~',orig:'',who:'김정인',src:'우리 모임'}
+];
+(function(){var Q=window.BC_Q,i=Math.floor(Math.random()*Q.length),q=Q[i];window.BC_QI=i;
+document.getElementById('spKo').textContent=q.ko;var o=document.getElementById('spOr');o.textContent=q.orig||'';o.hidden=!q.orig;document.getElementById('spWho').textContent='— '+q.who+(q.src?', '+q.src:'');})();</script>
 <div class="sky" id="sky" aria-hidden="true"></div>
 <header class="top">
   <div><h1 id="club">우리 독서모임</h1><p class="motto" id="motto" hidden></p><p class="sub" id="sub">불러오는 중…</p></div>
@@ -105,6 +134,20 @@ button{cursor:pointer}
     <button class="pill" id="mgrBtn">매니저</button>
   </div>
 </header>
+<style>
+.strip{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:stretch;justify-content:space-between;margin:0 max(4vw,16px,env(safe-area-inset-right)) 12px max(4vw,16px,env(safe-area-inset-left))}
+.hq{flex:1 1 380px;text-align:left;border:0;background:color-mix(in srgb,var(--on) 10%,transparent);color:var(--on);border-radius:14px;padding:10px 14px;display:grid;gap:2px;transition:opacity .4s}
+.hq.fade{opacity:0}
+.hq-ko{font-family:"Song Myung","Gowun Batang",serif;font-size:19px;line-height:1.4}
+.hq-or{font-family:"Cormorant Garamond","Song Myung",serif;font-style:italic;font-size:16px;line-height:1.35;opacity:.85}
+.hq-or[hidden]{display:none}
+.hq-who{font-size:13px;opacity:.8}
+.stats{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.stats span{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;min-width:74px;padding:6px 10px;border-radius:12px;background:color-mix(in srgb,var(--on) 12%,transparent);font-size:13px}
+.stats span[hidden]{display:none}
+.stats b{font-size:21px;line-height:1.15;font-variant-numeric:tabular-nums}
+</style>
+<div class="strip"><button class="hq" id="hq" aria-label="다음 독서 명언 보기"><span class="hq-ko" id="hqKo"></span><span class="hq-or" id="hqOr"></span><span class="hq-who" id="hqWho"></span></button><div class="stats" id="stats" aria-label="오늘 현황"><span id="stVw" hidden><b id="stV">-</b>오늘 조회</span><span><b id="stA">0</b>오늘 활동</span><span><b id="stM">0</b>멤버</span></div></div>
 <div class="note" id="demoNote" hidden><span>지금은 <b>예시 화면</b>이라 아무것도 저장되지 않고, 체험용으로 PIN 없이 매니저 기능이 열려 있어요. <b id="roleTxt"></b><br>진짜 매니저는 <b>우리 모임 시작하기</b>를 눌러 매니저 PIN을 만들면 돼요.</span><button class="alt" id="roleBtn">게스트로 보기</button><button id="startReal">우리 모임 시작하기</button></div>
 <div class="note" id="pinNote" hidden><span id="pinNoteTxt"><b>아직 매니저가 없어요.</b> 매니저 PIN을 먼저 만든 사람이 매니저가 되고, 책 등록·출석 체크·설정을 할 수 있어요.</span><button id="pinMake">매니저 PIN 만들기</button></div>
 <div class="note" id="roNote" hidden><span>읽기 전용으로 열렸어요. 글을 쓰려면 이 페이지 주인이 편집자로 초대해야 해요.</span></div>
@@ -116,6 +159,11 @@ button{cursor:pointer}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;padding:4px max(4vw,16px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left));align-items:start}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
 .shelf{display:flex;gap:14px;overflow-x:auto;padding:8px 4px 14px;scroll-snap-type:x proximity}
+.shelf[hidden]{display:none}
+.shelfbtn{display:inline-flex;align-items:center;gap:10px;border:1.5px solid color-mix(in srgb,var(--on) 40%,transparent);background:color-mix(in srgb,var(--on) 8%,transparent);color:var(--on);border-radius:12px;padding:8px 14px 8px 10px;min-height:48px;font-size:15px;margin:4px 0 6px}
+.shelfbtn:hover{background:color-mix(in srgb,var(--on) 15%,transparent)}
+.stackic{display:inline-flex;align-items:flex-end;gap:3px;height:28px}
+.stackic i{display:block;width:8px;border-radius:2px;box-shadow:inset 2px 0 0 rgba(0,0,0,.2)}
 .bk{flex:none;width:86px;border:0;background:none;padding:0;text-align:left;color:var(--on);scroll-snap-align:start}
 .mini{display:block;position:relative;width:86px;height:124px;border-radius:3px 6px 6px 3px;box-shadow:inset 6px 0 0 rgba(0,0,0,.18),0 5px 12px rgba(0,0,20,.3);overflow:hidden;font-size:13px}
 .mini .ct{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
@@ -162,7 +210,8 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
 <main class="main">
   <div>
     <section id="floatView" aria-label="구름 보기">
-      <nav class="shelf" id="shelf" aria-label="책 목록"></nav>
+      <button class="shelfbtn" id="shelfBtn" aria-expanded="false" aria-controls="shelf"><span class="stackic" id="shelfIc" aria-hidden="true"></span><span id="shelfLbl">책장 펼치기</span></button>
+      <nav class="shelf" id="shelf" aria-label="책 목록" hidden></nav>
       <div class="bhead"><div><h2 id="bTitle"></h2><p id="bMeta"></p></div><button class="pill" id="bEdit" hidden>책 정보 수정</button></div>
       <div class="chips" id="chips"></div>
       <div class="stage" id="stage" role="region" aria-label="표지와 떠다니는 글"></div>
@@ -264,6 +313,7 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-top:14px}
 .acts .grow{margin-right:auto;font-size:13px;color:var(--mu)}
 .body{white-space:pre-wrap;font-size:16px;line-height:1.75;margin:12px 0 16px;overflow-wrap:anywhere}
+.body.rt{white-space:normal}
 .cmts{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:8px}
 .cmts li{background:color-mix(in srgb,var(--btn) 7%,var(--p));border-radius:10px;padding:8px 12px}
 .cmts .h{font-size:13px;color:var(--mu);display:flex;gap:8px;align-items:center}
@@ -288,6 +338,20 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
 .wholist button{min-height:48px;border:1px solid var(--ln);background:none;border-radius:10px;font-size:16px;color:var(--ink)}
 .wholist button[aria-pressed=true]{background:var(--btn);color:#fff;border-color:var(--btn)}
 .row{display:flex;gap:8px}
+.tb{display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin-top:8px;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);scrollbar-width:thin}
+.tb button,.tb select{flex:none;border:1px solid var(--ln);background:var(--p);color:var(--ink);border-radius:8px;min-height:40px;padding:4px 10px;font-size:14px}
+.tb button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.ed{min-height:220px;max-height:50vh;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin-top:10px;font-size:16px;line-height:1.75;outline:none;overflow-wrap:anywhere}
+.ed:focus{border-color:var(--btn);box-shadow:0 0 0 3px color-mix(in srgb,var(--btn) 20%,transparent)}
+.ed.empty::before{content:attr(data-ph);color:var(--mu);pointer-events:none;display:block;height:0}
+.rt blockquote{margin:.6em 0;padding:.2em .9em;border-left:4px solid var(--btn);color:var(--mu);font-family:"Gowun Batang",serif}
+.rt ul,.rt ol{margin:.4em 0;padding-left:1.4em}
+.rt hr{border:0;border-top:1px dashed var(--ln);margin:1em 0}
+.rt .f-serif{font-family:"Gowun Batang",serif}.rt .f-pen{font-family:"Nanum Pen Script",cursive;font-size:1.3em}.rt .f-round{font-family:"Jua",sans-serif}.rt .f-bold{font-family:"Black Han Sans",sans-serif}
+.rt .sz-s{font-size:.85em}.rt .sz-l{font-size:1.25em}.rt .sz-xl{font-size:1.6em;line-height:1.35}
+.hl{background:#fff27a;color:#1a1a1a;border-radius:2px;padding:0 1px}
+.c-red{color:var(--red)}.c-blue{color:light-dark(#2a62d6,#7fa8ff)}.c-green{color:light-dark(#1d8a5a,#5fd3a0)}
+.rt .al-c{text-align:center}
 .inbox{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px;max-height:300px;overflow:auto}
 .inbox button{width:100%;text-align:left;border:1px solid var(--ln);background:none;border-radius:10px;padding:8px 12px;display:grid;gap:1px;color:var(--ink);min-height:44px}
 .inbox button.new{border-color:var(--btn);background:color-mix(in srgb,var(--btn) 8%,var(--p))}
@@ -354,7 +418,7 @@ const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 
 
 const R={};COLS.forEach(c=>R[c]={});
 let SES=null,ready=false,NT=[],PM={},swReg=null,bip=null,demoSeen=0,D=null,S=R,demo=false,readOnly=false,store=null,mode='',demoMe='m1',demoRole='mgr',ownerFlag=null,tick=0,lastW=0,onClose=null,seenThemeAt=0,skyK='',BK={},PS=[],CM={};
-const ui={view:ls.get('bc-view')==='folder'?'folder':'float',book:null,filter:'all',fb:'all',ft:'all',q:'',rk:null,open:null,rules:false,preview:null};
+const ui={view:ls.get('bc-view')==='folder'?'folder':'float',book:null,filter:'all',fb:'all',ft:'all',q:'',rk:null,open:null,rules:false,preview:null,shelf:false};
 
 /* ---------- 데이터 읽기 (공유 데이터는 항상 정리해서 씀) ---------- */
 const conf=()=>{const r=S.settings.main||{},o={...DEF};for(const k in DEF){const v=+r[k];if(r[k]!=null&&Number.isFinite(v)&&v>=0)o[k]=v}o.pin=typeof r.pinHash==='string'&&/^[0-9a-f]{16,64}$/.test(r.pinHash)?r.pinHash:'';return o};
@@ -373,7 +437,7 @@ const isMgr=()=>demo?demoRole==='mgr':authOn()?!!(SES&&SES.role==='manager'):(mo
 function prep(){
   BK={};
   Object.entries(S.books).forEach(([id,b])=>{BK[id]={id,title:String(b.title||'제목 없음'),author:String(b.author||''),kind:b.kind==='essay'?'essay':'book',date:isDate(b.date)?b.date:'',presenter:String(b.presenter||''),color:Math.abs(b.color|0)%COVERS.length,cover:IMG.test(b.cover||'')?b.cover:'',created:+b.created||0}});
-  PS=Object.entries(S.posts).map(([id,p])=>({id,book:String(p.book||''),member:String(p.member||''),type:has(TYPES,p.type)?p.type:'free',text:String(p.text??''),created:+p.created||0,edited:+p.edited||0})).sort((a,b)=>b.created-a.created);
+  PS=Object.entries(S.posts).map(([id,p])=>({id,book:String(p.book||''),member:String(p.member||''),type:has(TYPES,p.type)?p.type:'free',text:String(p.text??''),html:typeof p.html==='string'?p.html.slice(0,120000):'',created:+p.created||0,edited:+p.edited||0})).sort((a,b)=>b.created-a.created);
   CM={};
   Object.entries(S.comments).forEach(([id,c])=>{const p=String(c.post||'');(CM[p]=CM[p]||[]).push({id,post:p,member:String(c.member||''),text:String(c.text??''),created:+c.created||0})});
   for(const k in CM)CM[k].sort((a,b)=>a.created-b.created);
@@ -461,11 +525,16 @@ function drawTop(){
   const ib=inbox(),bn=$('#bellN');bn.textContent=ib.unread>9?'9+':String(ib.unread);bn.hidden=!ib.unread;
   const n=NT[0],nb=$('#noticeNote');if(n&&n.at>Date.now()-7*DAY&&ls.get('bc-notice-x')!==n.id){$('#noticeTxt').textContent=n.text;nb.hidden=false}else nb.hidden=true;
   drawInstall();
+  drawStats();
   $('#vFloat').setAttribute('aria-pressed',ui.view==='float');$('#vFolder').setAttribute('aria-pressed',ui.view==='folder');
   $('#floatView').hidden=ui.view!=='float';$('#folderView').hidden=ui.view!=='folder';
 }
 function drawShelf(){
-  const n=nextBook();
+  const n=nextBook(),bs=books(),sb=$('#shelf');
+  sb.hidden=!ui.shelf;$('#shelfBtn').setAttribute('aria-expanded',!!ui.shelf);
+  $('#shelfLbl').textContent=ui.shelf?'책장 접기':(bs.length?'책장 펼치기 · '+bs.length+'권':(isMgr()?'책장 펼치기 · 첫 책 추가':'책장 비어 있음'));
+  $('#shelfIc').innerHTML=(bs.length?bs.slice(0,4):[{color:0},{color:2},{color:3}]).map((b,i)=>`<i style="height:${[24,28,20,26][i]}px;background:${COVERS[b.color][0]}"></i>`).join('');
+  if(!ui.shelf)return;
   $('#shelf').innerHTML=books().map(b=>`<button class="bk" data-book="${esc(b.id)}" aria-current="${b.id===ui.book}"><span class="mini">${coverIn(b,false)}</span><span class="t">${esc(bt(b))}</span><span class="d">${n&&b.id===n.id?'이번 모임 ':''}${esc(fmtD(b.date))}</span></button>`).join('')+(isMgr()?`<button class="bk add" id="addBook"><span class="mini" aria-hidden="true">+</span><span class="t">책 추가</span></button>`:'');
 }
 const cmHtml=c=>`<b>${esc(mName(c.member))}</b>${esc(c.text)}`;
@@ -547,26 +616,85 @@ function hintFor(b,t){
   if(t==='after')return '모임 후 느낀 점 (선택, 점수와 상관없어요)';
   return '궁금한 점이나 같이 얘기하고 싶은 것 (선택)';
 }
+/* ---------- 꾸밀 수 있는 글쓰기 + 안전한 서식 정리 ---------- */
+const FACE={'bc-serif':'f-serif','bc-pen':'f-pen','bc-round':'f-round','bc-bold':'f-bold'};
+const FSIZE={'1':'sz-s','2':'sz-s','4':'sz-l','5':'sz-l','6':'sz-xl','7':'sz-xl'};
+const FCOLOR={'#d93a27':'c-red','#2a62d6':'c-blue','#1d8a5a':'c-green'};
+const KEEPC=new Set(['f-serif','f-pen','f-round','f-bold','sz-s','sz-l','sz-xl','hl','c-red','c-blue','c-green','al-c']);
+const RBLOCK={DIV:'div',P:'div',BLOCKQUOTE:'blockquote',UL:'ul',OL:'ol',LI:'li',H1:'div',H2:'div',H3:'div',H4:'div',H5:'div',H6:'div',PRE:'div'};
+const RINL={B:'b',STRONG:'b',I:'i',EM:'i',U:'u',S:'s',STRIKE:'s',DEL:'s',SPAN:'span',FONT:'span',MARK:'span',SMALL:'span',BIG:'span',SUB:'span',SUP:'span',A:'span',CODE:'span',LABEL:'span'};
+const RDROP=new Set(['SCRIPT','STYLE','IFRAME','FRAME','OBJECT','EMBED','IMG','SVG','VIDEO','AUDIO','CANVAS','INPUT','TEXTAREA','SELECT','BUTTON','FORM','LINK','META','TITLE','HEAD','TEMPLATE','NOSCRIPT','MATH','PICTURE','SOURCE','TRACK','MAP','AREA']);
+const toHex=c=>{c=String(c||'').trim().toLowerCase();const m=c.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);return m?'#'+[m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join(''):c};
+function cleanInto(src,out,depth){
+  if(depth>40)return;
+  for(const n of src.childNodes){
+    if(n.nodeType===3){out.appendChild(document.createTextNode(n.nodeValue));continue}
+    if(n.nodeType!==1)continue;
+    const t=n.tagName.toUpperCase();
+    if(RDROP.has(t))continue;
+    if(t==='BR'){out.appendChild(document.createElement('br'));continue}
+    if(t==='HR'){out.appendChild(document.createElement('hr'));continue}
+    const st=n.getAttribute('style')||'',cls=[];
+    if(t==='FONT'){const f=(n.getAttribute('face')||'').replace(/['"]/g,'').trim();if(FACE[f])cls.push(FACE[f]);const z=n.getAttribute('size');if(FSIZE[z])cls.push(FSIZE[z]);const c=FCOLOR[toHex(n.getAttribute('color'))];if(c)cls.push(c)}
+    if(t==='MARK'||/background(-color)?\s*:/i.test(st))cls.push('hl');
+    const cm=st.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);if(cm&&FCOLOR[toHex(cm[1])])cls.push(FCOLOR[toHex(cm[1])]);
+    if(/text-align\s*:\s*center/i.test(st)||(n.getAttribute('align')||'').toLowerCase()==='center')cls.push('al-c');
+    const fs=st.match(/font-size\s*:\s*([^;]+)/i);if(fs){const v=fs[1].trim();if(/xx+-large/.test(v))cls.push('sz-xl');else if(/large/.test(v))cls.push('sz-l');else if(/small/.test(v))cls.push('sz-s')}
+    const ff=st.match(/font-family\s*:\s*([^;]+)/i);if(ff){const v=ff[1].replace(/['"]/g,'').split(',')[0].trim();if(FACE[v])cls.push(FACE[v])}
+    for(const c of (n.getAttribute('class')||'').split(/\s+/))if(KEEPC.has(c))cls.push(c);
+    const wB=/font-weight\s*:\s*(bold|[6-9]00)/i.test(st),wI=/font-style\s*:\s*italic/i.test(st),wU=/text-decoration[^;]*underline/i.test(st),wS=/text-decoration[^;]*line-through/i.test(st);
+    const tag=RBLOCK[t]||RINL[t]||null;
+    if(!tag&&!cls.length&&!wB&&!wI&&!wU&&!wS){cleanInto(n,out,depth+1);continue}
+    const el=document.createElement(tag||'span');const u=[...new Set(cls)];if(u.length)el.className=u.join(' ');
+    let inner=el;for(const [w,tg] of [[wB,'b'],[wI,'i'],[wU,'u'],[wS,'s']])if(w){const x=document.createElement(tg);inner.appendChild(x);inner=x}
+    cleanInto(n,inner,depth+1);
+    if(el.tagName==='SPAN'&&!el.className&&inner===el){while(el.firstChild)out.appendChild(el.firstChild);continue}
+    out.appendChild(el);
+  }
+}
+function richBox(html){const box=document.createElement('div');try{const doc=new DOMParser().parseFromString('<!DOCTYPE html><body>'+String(html||'')+'</body>','text/html');cleanInto(doc.body,box,0)}catch(e){}return box}
+const textHtml=t=>esc(t).replace(/\n/g,'<br>');
 function openWrite(bid,editId){
   if(!guard())return;const m=me();if(!m){openWho(()=>openWrite(bid,editId));return}
   const b=BK[bid];if(!b)return;
-  const ed=editId?PS.find(p=>p.id===editId):null,mg=isMgr(),canLead=mg||b.presenter===m||(ed&&ed.type==='lead');
-  let type=ed?ed.type:suggest(b,m),dr=null;
+  const ed0=editId?PS.find(p=>p.id===editId):null,mg=isMgr(),canLead=mg||b.presenter===m||(ed0&&ed0.type==='lead');
+  let type=ed0?ed0.type:suggest(b,m),dr=null,selR=null;
   try{dr=JSON.parse(ls.get('bc-draft')||'null')}catch(e){}
-  showOv(`<h2>${esc(bt(b))}에 ${ed?'쓴 글 고치기':'글쓰기'}</h2>${ed&&ed.member!==m?`<p class="sub">${esc(mName(ed.member))} 님의 글을 매니저로 고치는 중이에요.</p>`:''}<div class="tchips" role="group" aria-label="글 종류" style="margin-top:8px">${TORDER.map(t=>`<button class="tc" data-t="${t}" aria-pressed="${t===type}"${t==='lead'&&!canLead?' disabled title="발제자만 쓸 수 있어요"':''}><i style="background:${TYPES[t][1]}"></i>${TYPES[t][0]}${t==='after'||t==='free'?' (선택)':''}</button>`).join('')}</div><p class="sub" id="wHint"></p><label class="sr" for="wText">글 내용</label><textarea id="wText" rows="9" style="margin-top:10px"></textarea><div class="acts"><span class="grow" id="wCount"></span><button class="ghost" data-close>취소</button><button class="pri" id="wGo">${ed?'고치기':'올리기'}</button></div>`);
-  const ta=$('#wText');ta.value=ed?ed.text:(dr&&dr.b===bid?String(dr.x||''):'');
-  const upd=()=>{$('#wHint').textContent=hintFor(b,type);ta.placeholder=PH[type];$$('.tc').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===type));$('#wCount').textContent=ta.value.trim().length+'자'};
-  upd();ta.focus();
+  const TB=[['bold','<b>가</b>','굵게'],['italic','<i>가</i>','기울임'],['underline','<u>가</u>','밑줄'],['strikeThrough','<s>가</s>','취소선'],['hl','<span class="hl">형광펜</span>','형광펜'],['c:#d93a27','<span class="c-red">빨강</span>','빨간 글자'],['c:#2a62d6','<span class="c-blue">파랑</span>','파란 글자'],['c:#1d8a5a','<span class="c-green">초록</span>','초록 글자'],['quote','“ 인용 ”','인용문'],['insertUnorderedList','• 목록','목록'],['insertOrderedList','1. 목록','번호 목록'],['center','가운데','가운데 정렬'],['insertHorizontalRule','― 구분선','구분선'],['removeFormat','서식 지우기','서식 지우기']];
+  showOv(`<h2>${esc(bt(b))}에 ${ed0?'쓴 글 고치기':'글쓰기'}</h2>${ed0&&ed0.member!==m?`<p class="sub">${esc(mName(ed0.member))} 님의 글을 매니저로 고치는 중이에요.</p>`:''}<div class="tchips" role="group" aria-label="글 종류" style="margin-top:8px">${TORDER.map(t=>`<button class="tc" data-t="${t}" aria-pressed="${t===type}"${t==='lead'&&!canLead?' disabled title="발제자만 쓸 수 있어요"':''}><i style="background:${TYPES[t][1]}"></i>${TYPES[t][0]}${t==='after'||t==='free'?' (선택)':''}</button>`).join('')}</div><p class="sub" id="wHint"></p><div class="tb" role="toolbar" aria-label="서식"><select id="tbSize" aria-label="글자 크기"><option value="">크기</option><option value="2">작게</option><option value="3">보통</option><option value="5">크게</option><option value="6">아주 크게</option></select><select id="tbFont" aria-label="글꼴"><option value="">글꼴</option><option value="IBM Plex Sans KR">기본</option><option value="bc-serif">명조</option><option value="bc-pen">손글씨</option><option value="bc-round">동글</option><option value="bc-bold">굵은 제목</option></select>${TB.map(([c,l,t])=>`<button type="button" data-ec="${c}" title="${t}" aria-label="${t}">${l}</button>`).join('')}</div><div class="ed rt" id="wEd" contenteditable="true" role="textbox" aria-multiline="true" aria-label="글 내용"></div><div class="acts"><span class="grow" id="wCount"></span><button class="ghost" data-close>취소</button><button class="pri" id="wGo">${ed0?'고치기':'올리기'}</button></div>`);
+  const ed=$('#wEd');
+  const init=ed0?(ed0.html||textHtml(ed0.text)):(dr&&dr.b===bid?String(dr.h||textHtml(dr.x||'')):'');
+  ed.replaceChildren(...richBox(init).childNodes);
+  try{document.execCommand('styleWithCSS',false,false);document.execCommand('defaultParagraphSeparator',false,'div')}catch(e){}
+  const plain=()=>ed.innerText.replace(/ /g,' ').replace(/\n{3,}/g,'\n\n').trim();
+  const upd=()=>{$('#wHint').textContent=hintFor(b,type);ed.dataset.ph=PH[type];ed.classList.toggle('empty',!plain());$$('.tc').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===type));$('#wCount').textContent=plain().length+'자'};
+  const keep=()=>{const sel=getSelection();if(sel.rangeCount&&ed.contains(sel.anchorNode))selR=sel.getRangeAt(0).cloneRange()};
+  const back=()=>{ed.focus();if(selR){const sel=getSelection();sel.removeAllRanges();sel.addRange(selR)}};
+  const draft=()=>{if(!ed0)ls.set('bc-draft',JSON.stringify({b:bid,h:ed.innerHTML.slice(0,60000)}))};
+  const ex=(c,v)=>{back();try{document.execCommand(c,false,v)}catch(e){}keep();upd();draft()};
+  ['keyup','mouseup','touchend','input'].forEach(k=>ed.addEventListener(k,keep));
+  ed.addEventListener('input',()=>{upd();draft()});
+  ed.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
+  $$('.tb [data-ec]').forEach(x=>{x.onmousedown=e=>e.preventDefault();x.onclick=()=>{const c=x.dataset.ec;
+    if(c==='hl'){back();if(!document.execCommand('hiliteColor',false,'#fff27a'))document.execCommand('backColor',false,'#fff27a');keep();upd();draft()}
+    else if(c.startsWith('c:'))ex('foreColor',c.slice(2));
+    else if(c==='quote'){back();const q=String(document.queryCommandValue('formatBlock')||'').toLowerCase();ex('formatBlock',q==='blockquote'?'div':'blockquote')}
+    else if(c==='center'){back();ex(document.queryCommandState('justifyCenter')?'justifyLeft':'justifyCenter')}
+    else ex(c)}});
+  $('#tbSize').onchange=e=>{const v=e.target.value;e.target.value='';if(v)ex('fontSize',v)};
+  $('#tbFont').onchange=e=>{const v=e.target.value;e.target.value='';if(v)ex('fontName',v)};
+  upd();ed.focus();
   $$('.tc').forEach(x=>x.onclick=()=>{if(x.disabled)return;type=x.dataset.t;upd()});
-  ta.oninput=()=>{upd();if(!ed)ls.set('bc-draft',JSON.stringify({b:bid,x:ta.value}))};
-  $('#wGo').onclick=()=>{const x=ta.value.trim();if(!x){ta.focus();return}
-    const v=ed?{book:ed.book,member:ed.member,type,text:x,created:ed.created,edited:Date.now()}:{book:bid,member:m,type,text:x,created:Date.now()};
-    closeOv();if(!ed)ls.set('bc-draft',null);ui.filter='all';save('posts',ed?ed.id:uid(),v);toast(ed?'고쳤어요':'올렸어요. 출석부에도 자동으로 체크돼요')};
+  $('#wGo').onclick=()=>{const x=plain();if(!x){ed.focus();return}
+    const html=richBox(ed.innerHTML).innerHTML.slice(0,100000);
+    const v=ed0?{book:ed0.book,member:ed0.member,type,text:x,html,created:ed0.created,edited:Date.now()}:{book:bid,member:m,type,text:x,html,created:Date.now()};
+    closeOv();if(!ed0)ls.set('bc-draft',null);ui.filter='all';save('posts',ed0?ed0.id:uid(),v);toast(ed0?'고쳤어요':'올렸어요. 출석부에도 자동으로 체크돼요')};
 }
 function openRead(pid){
   const p=PS.find(x=>x.id===pid);if(!p)return;
   const t=TYPES[p.type],b=BK[p.book],can=p.member===me()||isMgr();
-  showOv(`<span class="tag" style="background:${t[1]}">${t[0]}</span><h2 style="margin-top:10px">${esc(mName(p.member))}의 ${t[0]}</h2><p class="sub">${esc(b?bt(b):'')} · ${esc(fmtT(p.created))}${p.edited?' · 고침':''}</p><div class="body">${esc(p.text)}</div>${can?`<div class="acts" style="justify-content:flex-start;margin:0 0 14px"><button class="ghost" id="pEdit">고치기</button><button class="ghost danger" id="pDel">지우기</button></div>`:''}<h3 style="font-size:18px" id="cHead"></h3><ul class="cmts" id="cList"></ul><form class="cform" id="cForm"><label class="sr" for="cText">댓글</label><textarea id="cText" rows="2" placeholder="댓글을 자유롭게 남겨 주세요 (Enter로 올리기)"></textarea><button class="pri">올리기</button></form>`);
+  showOv(`<span class="tag" style="background:${t[1]}">${t[0]}</span><h2 style="margin-top:10px">${esc(mName(p.member))}의 ${t[0]}</h2><p class="sub">${esc(b?bt(b):'')} · ${esc(fmtT(p.created))}${p.edited?' · 고침':''}</p><div class="body${p.html?' rt':''}" id="pBody">${p.html?'':esc(p.text)}</div>${can?`<div class="acts" style="justify-content:flex-start;margin:0 0 14px"><button class="ghost" id="pEdit">고치기</button><button class="ghost danger" id="pDel">지우기</button></div>`:''}<h3 style="font-size:18px" id="cHead"></h3><ul class="cmts" id="cList"></ul><form class="cform" id="cForm"><label class="sr" for="cText">댓글</label><textarea id="cText" rows="2" placeholder="댓글을 자유롭게 남겨 주세요 (Enter로 올리기)"></textarea><button class="pri">올리기</button></form>`);
+  if(p.html)$('#pBody').replaceChildren(...richBox(p.html).childNodes);
   ui.open=pid;drawCmts();
   if(can){$('#pEdit').onclick=()=>{closeOv();openWrite(p.book,p.id)};$('#pDel').onclick=()=>ask('이 글과 달린 댓글을 지울까요?',async()=>{for(const c of CM[p.id]||[])await remove('comments',c.id);await remove('posts',p.id);toast('지웠어요')})}
   const ta=$('#cText');
@@ -611,10 +739,13 @@ function openSetup(){
 function openSettings(){
   if(!isMgr()){openLogin();return}
   const r=conf(),ms=members(),pinOK=!demo&&!authOn()&&!(mode==='claude'&&ownerFlag!==null),ro=authOn()&&!demo;
-  showOv(`<h2>매니저 설정</h2><span class="lb">멤버 ${ms.length}명</span><ul class="mlist">${ms.map(m=>`<li><span style="flex:1">${esc(m.name)} <span class="pt" data-rb="${esc(m.id)}"></span></span>${ro?`<button class="xs" data-reset="${esc(m.id)}">PIN 초기화</button><button class="xs" data-role="${esc(m.id)}" hidden></button>`:''}${m.id===me()?'':`<button class="xs danger" data-mdel="${esc(m.id)}">빼기</button>`}</li>`).join('')||'<li style="color:var(--mu)">아직 멤버가 없어요.</li>'}</ul><div class="row" style="margin-top:8px"><input type="text" id="sNew" maxlength="12" placeholder="새 멤버 이름" aria-label="새 멤버 이름"><button class="ghost" id="sAdd">추가</button></div><span class="lb">감점 규칙</span><div class="grid2">${Object.keys(DEF).map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="0" max="${k==='base'?1000:30}" value="${esc(r[k])}"></div>`).join('')}</div>${pinOK?`<span class="lb">매니저 PIN</span><div class="row"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="새 PIN (바꿀 때만)" aria-label="새 매니저 PIN"><button class="ghost" id="lockMe">이 기기 잠그기</button></div>`:''}<p class="sub" style="margin-top:14px">저장 위치: ${esc(store?store.label:'')}${demo?' · 지금은 예시 화면이라 저장되지 않고 PIN도 없어요. 진짜 매니저 PIN은 우리 모임 시작하기에서 만들어요.':''}</p><div class="acts"><button class="ghost" data-close>닫기</button><button class="pri" id="sGo">저장</button></div>`);
+  showOv(`<h2>매니저 설정</h2><span class="lb">멤버 ${ms.length}명</span><ul class="mlist">${ms.map(m=>`<li><span style="flex:1">${esc(m.name)} <span class="pt" data-rb="${esc(m.id)}"></span></span>${ro?`<button class="xs" data-reset="${esc(m.id)}">PIN 초기화</button><button class="xs" data-role="${esc(m.id)}" hidden></button>`:''}${m.id===me()?'':`<button class="xs danger" data-mdel="${esc(m.id)}">빼기</button>`}</li>`).join('')||'<li style="color:var(--mu)">아직 멤버가 없어요.</li>'}</ul><div class="row" style="margin-top:8px"><input type="text" id="sNew" maxlength="12" placeholder="새 멤버 이름" aria-label="새 멤버 이름"><button class="ghost" id="sAdd">추가</button></div><span class="lb">감점 규칙</span><div class="grid2">${Object.keys(DEF).map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="0" max="${k==='base'?1000:30}" value="${esc(r[k])}"></div>`).join('')}</div>${pinOK?`<span class="lb">매니저 PIN</span><div class="row"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="새 PIN (바꿀 때만)" aria-label="새 매니저 PIN"><button class="ghost" id="lockMe">이 기기 잠그기</button></div>`:''}${ro?`<span class="lb">구글 드라이브 자동 저장</span><p class="sub" id="drvSt">확인 중…</p><div class="row" style="margin-top:6px"><input type="text" id="drvUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="구글 드라이브 연결 주소" autocomplete="off"><button class="ghost" id="drvGo">연결</button></div>`:''}<p class="sub" style="margin-top:14px">저장 위치: ${esc(store?store.label:'')}${demo?' · 지금은 예시 화면이라 저장되지 않고 PIN도 없어요. 진짜 매니저 PIN은 우리 모임 시작하기에서 만들어요.':''}</p><div class="acts"><button class="ghost" data-close>닫기</button><button class="pri" id="sGo">저장</button></div>`);
   if(ro)store.rpc('bc_roster',{p_token:SES.token}).then(rs=>{rs=rs||{};$$('[data-rb]').forEach(x=>{const a=rs[x.dataset.rb];x.textContent=a&&a.role==='manager'?'매니저':'';if(!a||!a.pin)x.textContent+=(x.textContent?' · ':'')+'PIN 없음'});$$('[data-role]').forEach(x=>{const a=rs[x.dataset.role];x.dataset.to=a&&a.role==='manager'?'member':'manager';x.textContent=x.dataset.to==='manager'?'매니저로':'멤버로';x.hidden=false})}).catch(()=>{});
   $$('[data-reset]').forEach(x=>x.onclick=()=>ask(mName(x.dataset.reset)+' 님의 PIN을 초기화할까요? 다음 로그인 때 새 PIN을 정하게 돼요.',async()=>{try{const r=await store.rpc('bc_admin',{p_token:SES.token,p_action:'reset_pin',p_member:x.dataset.reset});toast(r&&r.error?r.error:'PIN을 초기화했어요')}catch(e){toast('초기화하지 못했어요')}setTimeout(openSettings,0)},'초기화'));
   $$('[data-role]').forEach(x=>x.onclick=async()=>{try{const r=await store.rpc('bc_admin',{p_token:SES.token,p_action:x.dataset.to,p_member:x.dataset.role});toast(r&&r.error?r.error:(x.dataset.to==='manager'?'매니저로 지정했어요':'멤버로 바꿨어요'))}catch(e){toast('바꾸지 못했어요')}openSettings()});
+  if(ro){const drv=()=>store.rpc('bc_drive_status',{p_token:SES.token}).then(r=>{const el=$('#drvSt');if(!el||!r)return;let last=null;try{last=r.last?JSON.parse(r.last):null}catch(e){}
+      el.textContent=!r.connected?'아직 연결 안 됨. Apps Script 웹 앱 주소를 붙여넣고 연결을 누르면, 지금까지의 글과 앞으로 올라오는 글이 드라이브 "둥둥 서재 글 모음" 폴더에 저장돼요.':'연결됨'+(last&&last.at?' · 마지막 저장 '+ago(last.at)+(last.ok?' ('+last.ok+'개)':'')+(last.error?' · 문제: '+last.error:''):' · 저장 준비 중')}).catch(()=>{});
+    drv();$('#drvGo').onclick=async()=>{const u=$('#drvUrl').value.trim();try{const r=await store.rpc('bc_set_drive',{p_token:SES.token,p_url:u});if(r&&r.error){toast(r.error);return}toast(u?'연결했어요. 지금까지 쓴 글을 드라이브로 보내는 중이에요':'드라이브 연결을 끊었어요');$('#drvUrl').value='';setTimeout(drv,1500);setTimeout(drv,12000)}catch(e){toast('연결하지 못했어요')}}}
   const addM=()=>{if(!mgrOnly())return;const n=$('#sNew').value.trim();if(!n){$('#sNew').focus();return}save('members',uid(),{name:n,joined:ymd(new Date()),created:Date.now()});openSettings();setTimeout(()=>{const x=$('#sNew');if(x)x.focus()},0)};
   $('#sAdd').onclick=addM;$('#sNew').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)addM()};
   $$('[data-mdel]').forEach(x=>x.onclick=()=>ask(mName(x.dataset.mdel)+' 님을 멤버에서 뺄까요? 쓴 글은 남아요.',()=>{remove('members',x.dataset.mdel);setTimeout(openSettings,0)},'빼기'));
@@ -767,6 +898,20 @@ async function regSW(){
   }catch(e){swReg=null}
 }
 
+/* ---------- 상단 명언 · 오늘 현황 · 시작 화면 ---------- */
+let qi=window.BC_QI|0,VIEWS=null;const SP0=Date.now();let spDone=false;
+function showQ(i,anim){const Q=window.BC_Q||[];if(!Q.length)return;qi=((i%Q.length)+Q.length)%Q.length;const q=Q[qi],el=$('#hq');
+  const set=()=>{$('#hqKo').textContent=q.ko;const o=$('#hqOr');o.textContent=q.orig||'';o.hidden=!q.orig;$('#hqWho').textContent='— '+q.who+(q.src?', '+q.src:'');el.classList.remove('fade')};
+  if(anim){el.classList.add('fade');setTimeout(set,380)}else set()}
+function drawStats(){
+  const d0=new Date();d0.setHours(0,0,0,0);const since=d0.getTime();
+  const acts=PS.filter(p=>p.created>=since).length+Object.values(CM).reduce((a,cs)=>a+cs.filter(c=>c.created>=since).length,0);
+  $('#stA').textContent=acts;$('#stM').textContent=members().length;
+  $('#stVw').hidden=VIEWS==null||demo;$('#stV').textContent=VIEWS==null?'-':VIEWS;
+}
+async function hit(inc){if(mode!=='supa'||!store||!store.rpc)return;try{const r=await store.rpc('bc_hit',{p_inc:!!inc});if(r&&typeof r.views==='number'){VIEWS=r.views;drawStats()}}catch(e){}}
+function hideSplash(){if(spDone)return;spDone=true;const sp=$('#splash');if(!sp)return;sp.classList.add('out');setTimeout(()=>sp.remove(),650)}
+
 /* ---------- 저장소 ---------- */
 async function save(c,id,v){const T=demo?D:R;T[c]={...T[c],[id]:v};render();if(demo)return;try{await store.put(c,id,v)}catch(e){fail(e)}}
 async function remove(c,id){const T=demo?D:R,m={...T[c]};delete m[id];T[c]=m;render();if(demo)return;try{await store.del(c,id)}catch(e){fail(e)}}
@@ -836,7 +981,7 @@ function startReal(){demo=false;S=R;ls.set('bc-demo-off','1');ui.book=null;ui.fb
 /* ---------- 이벤트 ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,tr[data-post]');if(!t||t.closest('#ov'))return;const d=t.dataset;
-  if(d.book){ui.book=d.book;ui.filter='all';render()}
+  if(d.book){ui.book=d.book;ui.filter='all';ui.shelf=false;render()}
   else if(t.id==='addBook'||t.id==='addBook2'||t.id==='addBook3')openBook();
   else if(t.id==='coverBtn')openWrite(ui.book);
   else if(d.post)openRead(d.post);
@@ -847,6 +992,8 @@ document.addEventListener('click',e=>{
   else if(d.fb){ui.fb=d.fb;ui.ft=d.ft||'all';if(BK[d.fb])ui.book=d.fb;render()}
   else if(t.id==='mgrBtn'){if(isMgr())openSettings();else if(demo){demoRole='mgr';render();toast('매니저로 보는 중이에요')}else openLogin()}
   else if(t.id==='themeBtn')openTheme();
+  else if(t.id==='shelfBtn'){ui.shelf=!ui.shelf;render()}
+  else if(t.id==='hq')showQ(qi+1,true);
   else if(t.id==='bellBtn')openBell();
   else if(t.id==='noticeX'){if(NT[0])ls.set('bc-notice-x',NT[0].id);render()}
   else if(t.id==='installBtn'){if(bip){bip.prompt();bip.userChoice.finally(()=>{bip=null;render()})}}
@@ -869,6 +1016,8 @@ addEventListener('hashchange',route);
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('rules'))ui.rules=e.target.open},true);
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('[data-close]'))closeOv()});
 $('#q').addEventListener('input',e=>{ui.q=e.target.value;render()});
+$('#splash').addEventListener('click',hideSplash);setTimeout(hideSplash,9000);
+showQ(qi,false);setInterval(()=>{if(document.visibilityState==='visible')showQ(qi+1,true)},20000);
 const ro=new ResizeObserver(()=>{const w=$('#stage').clientWidth;if(w&&w!==lastW&&ui.view==='float')render()});ro.observe($('#stage'));
 setInterval(()=>{tick++;$$('.cm[data-p]').forEach((el,i)=>{const cs=CM[el.dataset.p];if(!cs||cs.length<2)return;el.classList.add('fade');setTimeout(()=>{el.innerHTML=cmHtml(cs[(tick+i)%cs.length]);el.classList.remove('fade')},260)})},3800);
 setInterval(()=>{if($('#ov').hidden)render()},60000);
@@ -887,7 +1036,8 @@ async function boot(){
   let loaded=false;const seen=new Set();
   const done=()=>{if(loaded)return;loaded=true;ready=true;clearTimeout(tm);if(!hasReal()&&!ls.get('bc-demo-off')){demo=true;D=makeDemo();S=D}else S=R;seenThemeAt=+((R.theme.main||{}).at)||0;if(!demo&&!ls.get('bc-seen'))ls.set('bc-seen',String(Date.now()));if(demo)demoSeen=Date.now()-30*36e5;render();
     if(location.hash.length>1)setTimeout(route,80);else if(!demo&&hasReal()&&!me()&&Object.keys(R.members).length)setTimeout(()=>{if($('#ov').hidden)openWho()},300);
-    setTimeout(pushSync,1500)};
+    setTimeout(pushSync,1500);setTimeout(hideSplash,Math.max(0,1900-(Date.now()-SP0)));
+    if(mode==='supa'){hit(true);setInterval(()=>{if(document.visibilityState==='visible')hit(false)},60000)}};
   const tm=setTimeout(()=>{if(!loaded){done();toast('저장소 응답이 늦어요. 잠시 후 다시 열어 주세요.')}},10000);
   store.start((c,m)=>{if(m)R[c]=m;seen.add(c);if(!loaded){if(seen.size>=COLS.length)done();return}
     if(c==='theme'&&m&&m.main){const at=+m.main.at||0;if(at>seenThemeAt){seenThemeAt=at;if(!demo&&m.main.by!==me())toast((has(R.members,m.main.by)?mName(m.main.by):'누군가')+' 님이 서재를 꾸몄어요')}}
