@@ -1,5 +1,5 @@
 /* 둥둥 서재 서비스 워커: 오프라인 화면 + 푸시 알림 */
-const CACHE = 'bc-v4';
+const CACHE = 'bc-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png'];
 
 self.addEventListener('install', e => {
@@ -18,8 +18,9 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
+  const page = r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('.html');
   e.respondWith(
-    fetch(r).then(res => {
+    (page ? fetch(r, { cache: 'no-cache' }) : fetch(r)).then(res => {
       if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); }
       return res;
     }).catch(() => caches.match(r).then(m => m || caches.match('./index.html')))

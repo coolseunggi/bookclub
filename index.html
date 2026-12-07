@@ -395,6 +395,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const hosted=()=>window.top===window&&(location.protocol==='https:'||location.hostname==='localhost');
 const b64u=x=>{const b=atob((x+'='.repeat((4-x.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const cutTxt=(t,n)=>{t=String(t).replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
+const APP_VER='2026.12.08-3';
 const DAY=864e5,WD='일월화수목금토';
 const IMG=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const pad=n=>String(n).padStart(2,'0');
@@ -669,18 +670,24 @@ function openWrite(bid,editId){
   const plain=()=>ed.innerText.replace(/ /g,' ').replace(/\n{3,}/g,'\n\n').trim();
   const upd=()=>{$('#wHint').textContent=hintFor(b,type);ed.dataset.ph=PH[type];ed.classList.toggle('empty',!plain());$$('.tc').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===type));$('#wCount').textContent=plain().length+'자'};
   const keep=()=>{const sel=getSelection();if(sel.rangeCount&&ed.contains(sel.anchorNode))selR=sel.getRangeAt(0).cloneRange()};
-  const back=()=>{ed.focus();if(selR){const sel=getSelection();sel.removeAllRanges();sel.addRange(selR)}};
+  const back=()=>{const sel=getSelection();if(sel.rangeCount&&ed.contains(sel.anchorNode)&&document.activeElement===ed)return;ed.focus();if(selR){sel.removeAllRanges();sel.addRange(selR)}};
+  const onSel=()=>{if(document.activeElement===ed)keep()};document.addEventListener('selectionchange',onSel);onClose=()=>document.removeEventListener('selectionchange',onSel);
   const draft=()=>{if(!ed0)ls.set('bc-draft',JSON.stringify({b:bid,h:ed.innerHTML.slice(0,60000)}))};
   const ex=(c,v)=>{back();try{document.execCommand(c,false,v)}catch(e){}keep();upd();draft()};
   ['keyup','mouseup','touchend','input'].forEach(k=>ed.addEventListener(k,keep));
   ed.addEventListener('input',()=>{upd();draft()});
   ed.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
-  $$('.tb [data-ec]').forEach(x=>{x.onmousedown=e=>e.preventDefault();x.onclick=()=>{const c=x.dataset.ec;
+  const act=x=>{const c=x.dataset.ec;
     if(c==='hl'){back();if(!document.execCommand('hiliteColor',false,'#fff27a'))document.execCommand('backColor',false,'#fff27a');keep();upd();draft()}
     else if(c.startsWith('c:'))ex('foreColor',c.slice(2));
     else if(c==='quote'){back();const q=String(document.queryCommandValue('formatBlock')||'').toLowerCase();ex('formatBlock',q==='blockquote'?'div':'blockquote')}
     else if(c==='center'){back();ex(document.queryCommandState('justifyCenter')?'justifyLeft':'justifyCenter')}
-    else ex(c)}});
+    else ex(c)};
+  $$('.tb [data-ec]').forEach(x=>{let sx=0,sy=0,on=false;x.tabIndex=-1;
+    x.addEventListener('pointerdown',e=>{e.preventDefault();sx=e.clientX;sy=e.clientY;on=true});
+    x.addEventListener('pointerup',e=>{if(on&&Math.abs(e.clientX-sx)<10&&Math.abs(e.clientY-sy)<10)act(x);on=false});
+    x.addEventListener('pointercancel',()=>{on=false});
+    x.addEventListener('click',e=>{if(e.detail===0)act(x)})});
   $('#tbSize').onchange=e=>{const v=e.target.value;e.target.value='';if(v)ex('fontSize',v)};
   $('#tbFont').onchange=e=>{const v=e.target.value;e.target.value='';if(v)ex('fontName',v)};
   upd();ed.focus();
@@ -739,7 +746,7 @@ function openSetup(){
 function openSettings(){
   if(!isMgr()){openLogin();return}
   const r=conf(),ms=members(),pinOK=!demo&&!authOn()&&!(mode==='claude'&&ownerFlag!==null),ro=authOn()&&!demo;
-  showOv(`<h2>매니저 설정</h2><span class="lb">멤버 ${ms.length}명</span><ul class="mlist">${ms.map(m=>`<li><span style="flex:1">${esc(m.name)} <span class="pt" data-rb="${esc(m.id)}"></span></span>${ro?`<button class="xs" data-reset="${esc(m.id)}">PIN 초기화</button><button class="xs" data-role="${esc(m.id)}" hidden></button>`:''}${m.id===me()?'':`<button class="xs danger" data-mdel="${esc(m.id)}">빼기</button>`}</li>`).join('')||'<li style="color:var(--mu)">아직 멤버가 없어요.</li>'}</ul><div class="row" style="margin-top:8px"><input type="text" id="sNew" maxlength="12" placeholder="새 멤버 이름" aria-label="새 멤버 이름"><button class="ghost" id="sAdd">추가</button></div><span class="lb">감점 규칙</span><div class="grid2">${Object.keys(DEF).map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="0" max="${k==='base'?1000:30}" value="${esc(r[k])}"></div>`).join('')}</div>${pinOK?`<span class="lb">매니저 PIN</span><div class="row"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="새 PIN (바꿀 때만)" aria-label="새 매니저 PIN"><button class="ghost" id="lockMe">이 기기 잠그기</button></div>`:''}${ro?`<span class="lb">구글 드라이브 자동 저장</span><p class="sub" id="drvSt">확인 중…</p><div class="row" style="margin-top:6px"><input type="text" id="drvUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="구글 드라이브 연결 주소" autocomplete="off"><button class="ghost" id="drvGo">연결</button></div>`:''}<p class="sub" style="margin-top:14px">저장 위치: ${esc(store?store.label:'')}${demo?' · 지금은 예시 화면이라 저장되지 않고 PIN도 없어요. 진짜 매니저 PIN은 우리 모임 시작하기에서 만들어요.':''}</p><div class="acts"><button class="ghost" data-close>닫기</button><button class="pri" id="sGo">저장</button></div>`);
+  showOv(`<h2>매니저 설정</h2><span class="lb">멤버 ${ms.length}명</span><ul class="mlist">${ms.map(m=>`<li><span style="flex:1">${esc(m.name)} <span class="pt" data-rb="${esc(m.id)}"></span></span>${ro?`<button class="xs" data-reset="${esc(m.id)}">PIN 초기화</button><button class="xs" data-role="${esc(m.id)}" hidden></button>`:''}${m.id===me()?'':`<button class="xs danger" data-mdel="${esc(m.id)}">빼기</button>`}</li>`).join('')||'<li style="color:var(--mu)">아직 멤버가 없어요.</li>'}</ul><div class="row" style="margin-top:8px"><input type="text" id="sNew" maxlength="12" placeholder="새 멤버 이름" aria-label="새 멤버 이름"><button class="ghost" id="sAdd">추가</button></div><span class="lb">감점 규칙</span><div class="grid2">${Object.keys(DEF).map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="0" max="${k==='base'?1000:30}" value="${esc(r[k])}"></div>`).join('')}</div>${pinOK?`<span class="lb">매니저 PIN</span><div class="row"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="새 PIN (바꿀 때만)" aria-label="새 매니저 PIN"><button class="ghost" id="lockMe">이 기기 잠그기</button></div>`:''}${ro?`<span class="lb">구글 드라이브 자동 저장</span><p class="sub" id="drvSt">확인 중…</p><div class="row" style="margin-top:6px"><input type="text" id="drvUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="구글 드라이브 연결 주소" autocomplete="off"><button class="ghost" id="drvGo">연결</button></div>`:''}<p class="sub" style="margin-top:14px">앱 버전 ${APP_VER} · 저장 위치: ${esc(store?store.label:'')}${demo?' · 지금은 예시 화면이라 저장되지 않고 PIN도 없어요. 진짜 매니저 PIN은 우리 모임 시작하기에서 만들어요.':''}</p><div class="acts"><button class="ghost" data-close>닫기</button><button class="pri" id="sGo">저장</button></div>`);
   if(ro)store.rpc('bc_roster',{p_token:SES.token}).then(rs=>{rs=rs||{};$$('[data-rb]').forEach(x=>{const a=rs[x.dataset.rb];x.textContent=a&&a.role==='manager'?'매니저':'';if(!a||!a.pin)x.textContent+=(x.textContent?' · ':'')+'PIN 없음'});$$('[data-role]').forEach(x=>{const a=rs[x.dataset.role];x.dataset.to=a&&a.role==='manager'?'member':'manager';x.textContent=x.dataset.to==='manager'?'매니저로':'멤버로';x.hidden=false})}).catch(()=>{});
   $$('[data-reset]').forEach(x=>x.onclick=()=>ask(mName(x.dataset.reset)+' 님의 PIN을 초기화할까요? 다음 로그인 때 새 PIN을 정하게 돼요.',async()=>{try{const r=await store.rpc('bc_admin',{p_token:SES.token,p_action:'reset_pin',p_member:x.dataset.reset});toast(r&&r.error?r.error:'PIN을 초기화했어요')}catch(e){toast('초기화하지 못했어요')}setTimeout(openSettings,0)},'초기화'));
   $$('[data-role]').forEach(x=>x.onclick=async()=>{try{const r=await store.rpc('bc_admin',{p_token:SES.token,p_action:x.dataset.to,p_member:x.dataset.role});toast(r&&r.error?r.error:(x.dataset.to==='manager'?'매니저로 지정했어요':'멤버로 바꿨어요'))}catch(e){toast('바꾸지 못했어요')}openSettings()});
@@ -822,7 +829,7 @@ function openClaim(mid,after){
 }
 function openAccount(){
   const m=me();
-  showOv(`<h2>${esc(m?mName(m):'내 계정')}</h2><p class="sub">${isMgr()?'매니저':'멤버'}로 로그인했어요.</p><span class="lb">PIN 바꾸기</span><div class="grid2"><div><label class="lb" for="oPin">지금 PIN</label><input type="password" id="oPin" inputmode="numeric" autocomplete="current-password" maxlength="8"></div><div><label class="lb" for="nPin">새 PIN</label><input type="password" id="nPin" inputmode="numeric" autocomplete="new-password" maxlength="8"></div></div><div class="acts" style="justify-content:flex-start"><button class="ghost" id="cpGo">PIN 바꾸기</button></div><div class="acts"><button class="ghost danger" id="outGo" style="margin-right:auto">로그아웃</button><button class="ghost" data-close>닫기</button></div>`);
+  showOv(`<h2>${esc(m?mName(m):'내 계정')}</h2><p class="sub">${isMgr()?'매니저':'멤버'}로 로그인했어요. · 앱 버전 ${APP_VER}</p><span class="lb">PIN 바꾸기</span><div class="grid2"><div><label class="lb" for="oPin">지금 PIN</label><input type="password" id="oPin" inputmode="numeric" autocomplete="current-password" maxlength="8"></div><div><label class="lb" for="nPin">새 PIN</label><input type="password" id="nPin" inputmode="numeric" autocomplete="new-password" maxlength="8"></div></div><div class="acts" style="justify-content:flex-start"><button class="ghost" id="cpGo">PIN 바꾸기</button></div><div class="acts"><button class="ghost danger" id="outGo" style="margin-right:auto">로그아웃</button><button class="ghost" data-close>닫기</button></div>`);
   $('#cpGo').onclick=async()=>{const o=$('#oPin').value.trim(),n=$('#nPin').value.trim();if(!/^\d{4,8}$/.test(n)){toast('새 PIN은 숫자 4~8자리예요');return}
     try{const r=await store.rpc('bc_change_pin',{p_token:SES.token,p_old:o,p_new:n});if(r&&r.error){toast(r.error);return}closeOv();toast('PIN을 바꿨어요')}catch(e){toast('PIN을 바꾸지 못했어요')}};
   $('#outGo').onclick=async()=>{if(ls.get('bc-push')==='1')await pushOff();try{await store.rpc('bc_logout',{p_token:SES.token})}catch(e){}setSes(null);closeOv();render();toast('로그아웃했어요')};
@@ -893,7 +900,10 @@ function drawInstall(){
 }
 async function regSW(){
   if(!hosted()||!('serviceWorker' in navigator))return;
-  try{swReg=await navigator.serviceWorker.register('sw.js');
+  try{const had=!!navigator.serviceWorker.controller;let done1=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done1){done1=true;location.reload()}});
+    swReg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&swReg)swReg.update().catch(()=>{})});
     navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open){try{const u=new URL(e.data.open);if(u.hash)location.hash=u.hash}catch(_){}}});
   }catch(e){swReg=null}
 }
