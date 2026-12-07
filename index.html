@@ -105,7 +105,8 @@ button{cursor:pointer}
     <button class="pill" id="mgrBtn">매니저</button>
   </div>
 </header>
-<div class="note" id="demoNote" hidden><span>지금은 예시 화면이에요. 아무것도 저장되지 않아요. <b id="roleTxt"></b></span><button class="alt" id="roleBtn">게스트로 보기</button><button id="startReal">우리 모임 시작하기</button></div>
+<div class="note" id="demoNote" hidden><span>지금은 <b>예시 화면</b>이라 아무것도 저장되지 않고, 체험용으로 PIN 없이 매니저 기능이 열려 있어요. <b id="roleTxt"></b><br>진짜 매니저는 <b>우리 모임 시작하기</b>를 눌러 매니저 PIN을 만들면 돼요.</span><button class="alt" id="roleBtn">게스트로 보기</button><button id="startReal">우리 모임 시작하기</button></div>
+<div class="note" id="pinNote" hidden><span id="pinNoteTxt"><b>아직 매니저가 없어요.</b> 매니저 PIN을 먼저 만든 사람이 매니저가 되고, 책 등록·출석 체크·설정을 할 수 있어요.</span><button id="pinMake">매니저 PIN 만들기</button></div>
 <div class="note" id="roNote" hidden><span>읽기 전용으로 열렸어요. 글을 쓰려면 이 페이지 주인이 편집자로 초대해야 해요.</span></div>
 <div class="note notice" id="noticeNote" hidden><span><b>매니저 공지</b> · <span id="noticeTxt"></span></span><button class="alt" id="noticeX">닫기</button></div>
 <div class="note" id="installNote" hidden><span id="installTxt"></span><button id="installBtn" hidden>앱 설치</button><button class="alt" id="installX">다음에</button></div>
@@ -352,7 +353,7 @@ const lum=a=>{const c=a.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)
 const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="currentColor" opacity=".85"/></svg>';
 
 const R={};COLS.forEach(c=>R[c]={});
-let ready=false,NT=[],PM={},swReg=null,bip=null,demoSeen=0,D=null,S=R,demo=false,readOnly=false,store=null,mode='',demoMe='m1',demoRole='mgr',ownerFlag=null,tick=0,lastW=0,onClose=null,seenThemeAt=0,skyK='',BK={},PS=[],CM={};
+let SES=null,ready=false,NT=[],PM={},swReg=null,bip=null,demoSeen=0,D=null,S=R,demo=false,readOnly=false,store=null,mode='',demoMe='m1',demoRole='mgr',ownerFlag=null,tick=0,lastW=0,onClose=null,seenThemeAt=0,skyK='',BK={},PS=[],CM={};
 const ui={view:ls.get('bc-view')==='folder'?'folder':'float',book:null,filter:'all',fb:'all',ft:'all',q:'',rk:null,open:null,rules:false,preview:null};
 
 /* ---------- 데이터 읽기 (공유 데이터는 항상 정리해서 씀) ---------- */
@@ -364,8 +365,11 @@ const theme=()=>{if(ui.preview)return ui.preview;const t=S.theme.main||{},s=S.se
   o.worstTitle=str(t.worstTitle,20)||TDEF.worstTitle;o.worstTag=str(t.worstTag,8)||TDEF.worstTag;o.by=String(t.by||'');o.at=+t.at||0;return o};
 const members=()=>Object.entries(S.members).map(([id,m])=>({id,name:String(m.name||'이름 없음'),joined:isDate(m.joined)?m.joined:'',created:+m.created||0})).sort((a,b)=>a.created-b.created);
 const mName=id=>{const m=S.members[id];return m?String(m.name||'이름 없음'):'나간 멤버'};
-const me=()=>{const id=demo?demoMe:ls.get('bc-me');return id&&has(S.members,id)?id:null};
-const isMgr=()=>demo?demoRole==='mgr':(mode==='claude'&&ownerFlag!==null)?ownerFlag:(!!conf().pin&&ls.get('bc-mgr')===conf().pin);
+const authOn=()=>mode==='supa';
+function loadSes(){try{const x=JSON.parse(ls.get('bc-ses')||'null');SES=x&&typeof x.token==='string'&&typeof x.member==='string'?x:null}catch(e){SES=null}}
+function setSes(x){SES=x;ls.set('bc-ses',x?JSON.stringify(x):null)}
+const me=()=>{const id=demo?demoMe:authOn()?(SES&&SES.member):ls.get('bc-me');return id&&has(S.members,id)?id:null};
+const isMgr=()=>demo?demoRole==='mgr':authOn()?!!(SES&&SES.role==='manager'):(mode==='claude'&&ownerFlag!==null)?ownerFlag:(!!conf().pin&&ls.get('bc-mgr')===conf().pin);
 function prep(){
   BK={};
   Object.entries(S.books).forEach(([id,b])=>{BK[id]={id,title:String(b.title||'제목 없음'),author:String(b.author||''),kind:b.kind==='essay'?'essay':'book',date:isDate(b.date)?b.date:'',presenter:String(b.presenter||''),color:Math.abs(b.color|0)%COVERS.length,cover:IMG.test(b.cover||'')?b.cover:'',created:+b.created||0}});
@@ -444,14 +448,16 @@ function drawTop(){
   applyTheme(t);
   $('#club').textContent=t.name;
   const mo=$('#motto');mo.textContent=t.motto;mo.hidden=!t.motto;
-  $('#meBtn').textContent='나: '+(m?mName(m):'선택 안 함')+(mg?' · 매니저':'');
-  const mb=$('#mgrBtn');mb.textContent=mg?'설정':'매니저';mb.hidden=!demo&&mode==='claude'&&ownerFlag===false;
+  $('#meBtn').textContent=authOn()&&!demo&&!SES?'로그인':'나: '+(m?mName(m):'선택 안 함')+(mg?' · 매니저':'');
+  const mb=$('#mgrBtn');mb.textContent=mg?'설정':'매니저';mb.hidden=!demo&&((mode==='claude'&&ownerFlag===false)||(authOn()&&!mg));
   let sub;
   if(!books().length)sub=mg?'첫 책을 추가하면 여기서 마감을 알려 드려요.':'매니저가 첫 책을 올리면 여기서 마감을 알려 드려요.';
   else{const n=nextBook();if(n){const du=dues(n),left=du.pre-Date.now();sub=bt(n)+' · '+fmtD(n.date)+' 모임 · '+(left>0?'사전글 마감까지 '+dur(left):'오늘 모임, 결석자 에세이는 '+fmtD(ymd(new Date(du.after-DAY)))+'까지')}else sub='예정된 모임이 없어요.'}
   $('#sub').textContent=sub;
   $('#demoNote').hidden=!demo;$('#roNote').hidden=!(readOnly&&!demo);$('#localNote').hidden=!(mode==='local'&&!demo);
-  $('#roleTxt').textContent=demoRole==='mgr'?'지금 매니저로 보는 중':'지금 게스트로 보는 중';$('#roleBtn').textContent=demoRole==='mgr'?'게스트로 보기':'매니저로 보기';
+  $('#roleTxt').textContent=demoRole==='mgr'?'지금 매니저로 체험하는 중':'지금 게스트로 체험하는 중';
+  if(authOn()){$('#pinNote').hidden=demo||!!SES;$('#pinNoteTxt').innerHTML='<b>로그인이 필요해요.</b> 내 이름과 PIN으로 로그인하거나, 처음이면 가입해 주세요. 로그인해야 글을 쓰고 알림도 받을 수 있어요.';$('#pinMake').textContent='로그인 · 가입'}
+  else $('#pinNote').hidden=demo||mode==='claude'||!mode||!!conf().pin;$('#roleBtn').textContent=demoRole==='mgr'?'게스트로 보기':'매니저로 보기';
   const ib=inbox(),bn=$('#bellN');bn.textContent=ib.unread>9?'9+':String(ib.unread);bn.hidden=!ib.unread;
   const n=NT[0],nb=$('#noticeNote');if(n&&n.at>Date.now()-7*DAY&&ls.get('bc-notice-x')!==n.id){$('#noticeTxt').textContent=n.text;nb.hidden=false}else nb.hidden=true;
   drawInstall();
@@ -526,7 +532,7 @@ function drawAtt(){
 function showOv(h,cb,cls){ui.open=null;const o=$('#ov');o.className='ov'+(cls?' '+cls:'');$('#sheet').innerHTML=h;o.hidden=false;onClose=cb||null;document.body.style.overflow='hidden'}
 function closeOv(){$('#ov').hidden=true;$('#sheet').innerHTML='';document.body.style.overflow='';ui.open=null;const f=onClose;onClose=null;if(f)f()}
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3400)}
-const guard=()=>{if(readOnly&&!demo){toast('읽기 전용이에요. 페이지 주인이 편집자로 초대해야 쓸 수 있어요.');return false}return true};
+const guard=()=>{if(readOnly&&!demo){toast('읽기 전용이에요. 페이지 주인이 편집자로 초대해야 쓸 수 있어요.');return false}if(authOn()&&!demo&&!SES){openAuth();toast('먼저 로그인해 주세요');return false}return true};
 const mgrOnly=()=>{if(!isMgr()){toast('매니저만 할 수 있어요');return false}return guard()};
 function ask(msg,yes,label){showOv(`<p style="font-size:17px;margin:4px 0 0">${esc(msg)}</p><div class="acts"><button class="ghost" data-close>취소</button><button class="pri" id="askGo" style="background:var(--red)">${esc(label||'지우기')}</button></div>`);$('#askGo').onclick=()=>{closeOv();yes()}}
 async function pinHash(p){const s='bookclub:'+p;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){const f=x=>Math.floor(hash(x)*4294967295).toString(16).padStart(8,'0');return f(s)+f(s+'#')}}
@@ -576,6 +582,7 @@ function drawCmts(){
   ul.querySelectorAll('[data-cdel]').forEach(x=>x.onclick=()=>remove('comments',x.dataset.cdel));
 }
 function openWho(after){
+  if(authOn()&&!demo){openAuth(after);return}
   const ms=members(),cur=me();
   showOv(`<h2>나는 누구예요?</h2><p class="sub">이 기기에서 쓸 이름을 골라 주세요. 글과 댓글이 이 이름으로 올라가요.</p><div class="wholist">${ms.map(m=>`<button data-me="${esc(m.id)}" aria-pressed="${m.id===cur}">${esc(m.name)}</button>`).join('')}</div><label class="lb" for="newMe">목록에 없다면 내 이름 추가</label><div class="row"><input type="text" id="newMe" maxlength="12" placeholder="예: 김민지"><button class="pri" id="addMe">추가</button></div>`);
   const pick=id=>{if(demo)demoMe=id;else ls.set('bc-me',id);closeOv();render();pushSync();if(after)after()};
@@ -603,8 +610,11 @@ function openSetup(){
 }
 function openSettings(){
   if(!isMgr()){openLogin();return}
-  const r=conf(),ms=members(),pinOK=!demo&&!(mode==='claude'&&ownerFlag!==null);
-  showOv(`<h2>매니저 설정</h2><span class="lb">멤버 ${ms.length}명</span><ul class="mlist">${ms.map(m=>`<li><span style="flex:1">${esc(m.name)}</span><button class="xs danger" data-mdel="${esc(m.id)}">빼기</button></li>`).join('')||'<li style="color:var(--mu)">아직 멤버가 없어요.</li>'}</ul><div class="row" style="margin-top:8px"><input type="text" id="sNew" maxlength="12" placeholder="새 멤버 이름" aria-label="새 멤버 이름"><button class="ghost" id="sAdd">추가</button></div><span class="lb">감점 규칙</span><div class="grid2">${Object.keys(DEF).map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="0" max="${k==='base'?1000:30}" value="${esc(r[k])}"></div>`).join('')}</div>${pinOK?`<span class="lb">매니저 PIN</span><div class="row"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="새 PIN (바꿀 때만)" aria-label="새 매니저 PIN"><button class="ghost" id="lockMe">이 기기 잠그기</button></div>`:''}<p class="sub" style="margin-top:14px">저장 위치: ${esc(store?store.label:'')}${demo?' · 지금은 예시 화면이라 저장되지 않아요':''}</p><div class="acts"><button class="ghost" data-close>닫기</button><button class="pri" id="sGo">저장</button></div>`);
+  const r=conf(),ms=members(),pinOK=!demo&&!authOn()&&!(mode==='claude'&&ownerFlag!==null),ro=authOn()&&!demo;
+  showOv(`<h2>매니저 설정</h2><span class="lb">멤버 ${ms.length}명</span><ul class="mlist">${ms.map(m=>`<li><span style="flex:1">${esc(m.name)} <span class="pt" data-rb="${esc(m.id)}"></span></span>${ro?`<button class="xs" data-reset="${esc(m.id)}">PIN 초기화</button><button class="xs" data-role="${esc(m.id)}" hidden></button>`:''}${m.id===me()?'':`<button class="xs danger" data-mdel="${esc(m.id)}">빼기</button>`}</li>`).join('')||'<li style="color:var(--mu)">아직 멤버가 없어요.</li>'}</ul><div class="row" style="margin-top:8px"><input type="text" id="sNew" maxlength="12" placeholder="새 멤버 이름" aria-label="새 멤버 이름"><button class="ghost" id="sAdd">추가</button></div><span class="lb">감점 규칙</span><div class="grid2">${Object.keys(DEF).map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="0" max="${k==='base'?1000:30}" value="${esc(r[k])}"></div>`).join('')}</div>${pinOK?`<span class="lb">매니저 PIN</span><div class="row"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="새 PIN (바꿀 때만)" aria-label="새 매니저 PIN"><button class="ghost" id="lockMe">이 기기 잠그기</button></div>`:''}<p class="sub" style="margin-top:14px">저장 위치: ${esc(store?store.label:'')}${demo?' · 지금은 예시 화면이라 저장되지 않고 PIN도 없어요. 진짜 매니저 PIN은 우리 모임 시작하기에서 만들어요.':''}</p><div class="acts"><button class="ghost" data-close>닫기</button><button class="pri" id="sGo">저장</button></div>`);
+  if(ro)store.rpc('bc_roster',{p_token:SES.token}).then(rs=>{rs=rs||{};$$('[data-rb]').forEach(x=>{const a=rs[x.dataset.rb];x.textContent=a&&a.role==='manager'?'매니저':'';if(!a||!a.pin)x.textContent+=(x.textContent?' · ':'')+'PIN 없음'});$$('[data-role]').forEach(x=>{const a=rs[x.dataset.role];x.dataset.to=a&&a.role==='manager'?'member':'manager';x.textContent=x.dataset.to==='manager'?'매니저로':'멤버로';x.hidden=false})}).catch(()=>{});
+  $$('[data-reset]').forEach(x=>x.onclick=()=>ask(mName(x.dataset.reset)+' 님의 PIN을 초기화할까요? 다음 로그인 때 새 PIN을 정하게 돼요.',async()=>{try{const r=await store.rpc('bc_admin',{p_token:SES.token,p_action:'reset_pin',p_member:x.dataset.reset});toast(r&&r.error?r.error:'PIN을 초기화했어요')}catch(e){toast('초기화하지 못했어요')}setTimeout(openSettings,0)},'초기화'));
+  $$('[data-role]').forEach(x=>x.onclick=async()=>{try{const r=await store.rpc('bc_admin',{p_token:SES.token,p_action:x.dataset.to,p_member:x.dataset.role});toast(r&&r.error?r.error:(x.dataset.to==='manager'?'매니저로 지정했어요':'멤버로 바꿨어요'))}catch(e){toast('바꾸지 못했어요')}openSettings()});
   const addM=()=>{if(!mgrOnly())return;const n=$('#sNew').value.trim();if(!n){$('#sNew').focus();return}save('members',uid(),{name:n,joined:ymd(new Date()),created:Date.now()});openSettings();setTimeout(()=>{const x=$('#sNew');if(x)x.focus()},0)};
   $('#sAdd').onclick=addM;$('#sNew').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)addM()};
   $$('[data-mdel]').forEach(x=>x.onclick=()=>ask(mName(x.dataset.mdel)+' 님을 멤버에서 뺄까요? 쓴 글은 남아요.',()=>{remove('members',x.dataset.mdel);setTimeout(openSettings,0)},'빼기'));
@@ -651,6 +661,42 @@ function openBook(id){
 function setAtt(mid,v){if(!mgrOnly())return;const key=ui.book+'_'+mid,a0=S.att[key]||{},ov=a0.ov&&typeof a0.ov==='object'?{...a0.ov}:{};save('att',key,{book:ui.book,member:mid,status:a0.status===v?null:v,ov})}
 function toggleCheck(mid,k){if(!mgrOnly())return;const key=ui.book+'_'+mid,a0=S.att[key]||{},ov=a0.ov&&typeof a0.ov==='object'?{...a0.ov}:{},c=ov[k],n=c==null?'ok':c==='ok'?'miss':null;if(n)ov[k]=n;else delete ov[k];save('att',key,{book:ui.book,member:mid,status:a0.status==='in'||a0.status==='out'?a0.status:null,ov})}
 
+/* ---------- 로그인 (Supabase): 이름마다 PIN ---------- */
+async function authDone(r,after){
+  setSes({token:r.token,member:r.member,role:r.role==='manager'?'manager':'member'});closeOv();
+  try{await store.pull()}catch(e){}
+  render();toast(mName(r.member)+(SES.role==='manager'?' 님, 매니저로 로그인했어요':' 님, 로그인했어요'));pushSync();if(after)after();
+}
+function openAuth(after){
+  const ms=members(),first=!ms.length;let sel=null;
+  showOv(`<h2>${first?'가입하고 시작하기':'로그인'}</h2>${first?'':`<p class="sub">내 이름을 고르고 PIN을 넣어 주세요.</p><div class="wholist">${ms.map(m=>`<button data-lm="${esc(m.id)}" aria-pressed="false">${esc(m.name)}</button>`).join('')}</div><label class="lb" for="lPin">PIN</label><div class="row"><input type="password" id="lPin" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="숫자 4~8자리"><button class="pri" id="lGo">로그인</button></div><p class="sub" id="lMsg" style="color:var(--red)"></p><hr style="border:0;border-top:1px solid var(--ln);margin:18px 0 0">`}<span class="lb">${first?'처음 가입하는 사람이 매니저가 돼요.':'처음이에요? 이름과 PIN을 정하고 가입해요.'}</span>${first?`<label class="lb" for="rClub">모임 이름</label><input type="text" id="rClub" maxlength="30">`:''}<label class="lb" for="rName">내 이름</label><input type="text" id="rName" maxlength="12" placeholder="예: 김민지"><div class="grid2"><div><label class="lb" for="rPin">PIN (숫자 4~8자리)</label><input type="password" id="rPin" inputmode="numeric" autocomplete="new-password" maxlength="8"></div><div><label class="lb" for="rPin2">PIN 한 번 더</label><input type="password" id="rPin2" inputmode="numeric" autocomplete="new-password" maxlength="8"></div></div><div class="acts"><button class="ghost" data-close>닫기</button><button class="${first?'pri':'ghost'}" id="rGo">가입하기</button></div>`);
+  if(first)$('#rClub').value=theme().name;
+  $$('[data-lm]').forEach(x=>x.onclick=()=>{sel=x.dataset.lm;$$('[data-lm]').forEach(y=>y.setAttribute('aria-pressed',y===x));$('#lMsg').textContent='';$('#lPin').focus()});
+  const login=async()=>{if(!sel){$('#lMsg').textContent='이름을 먼저 골라 주세요';return}const pin=$('#lPin').value.trim();if(!/^\d{4,8}$/.test(pin)){$('#lMsg').textContent='PIN은 숫자 4~8자리예요';return}
+    try{const r=await store.rpc('bc_login',{p_member:sel,p_pin:pin});if(r&&r.need_pin)openClaim(sel,after);else if(r&&r.error){$('#lMsg').textContent=r.error;$('#lPin').value=''}else if(r&&r.token)authDone(r,after)}catch(e){$('#lMsg').textContent='로그인하지 못했어요. 잠시 후 다시 해 주세요'}};
+  if(!first){$('#lGo').onclick=login;$('#lPin').onkeydown=e=>{if(e.key==='Enter')login()}}
+  $('#rGo').onclick=async()=>{const n=$('#rName').value.trim(),p1=$('#rPin').value.trim(),p2=$('#rPin2').value.trim(),club=first?$('#rClub').value.trim():'';
+    if(!n){$('#rName').focus();return}if(!/^\d{4,8}$/.test(p1)){toast('PIN은 숫자 4~8자리예요');$('#rPin').focus();return}if(p1!==p2){toast('두 PIN이 달라요');$('#rPin2').focus();return}
+    try{const r=await store.rpc('bc_register',{p_name:n,p_pin:p1});if(r&&r.error){toast(r.error);return}
+      await authDone(r,after);
+      if(first&&club){const t=theme();save('theme','main',{name:club,motto:t.motto,bg:t.bg,font:t.font,slip:t.slip,float:t.float,deco:t.deco,worstTitle:t.worstTitle,worstTag:t.worstTag,by:me()||'',at:Date.now()})}
+    }catch(e){toast('가입하지 못했어요. 잠시 후 다시 해 주세요')}};
+  if(first)$('#rName').focus();
+}
+function openClaim(mid,after){
+  showOv(`<h2>${esc(mName(mid))} 님, PIN을 정해 주세요</h2><p class="sub">처음 로그인하거나 매니저가 PIN을 초기화했어요. 앞으로 이 PIN으로 로그인해요.</p><div class="grid2"><div><label class="lb" for="cPin">새 PIN (숫자 4~8자리)</label><input type="password" id="cPin" inputmode="numeric" autocomplete="new-password" maxlength="8"></div><div><label class="lb" for="cPin2">한 번 더</label><input type="password" id="cPin2" inputmode="numeric" autocomplete="new-password" maxlength="8"></div></div><div class="acts"><button class="ghost" data-close>취소</button><button class="pri" id="cGo">PIN 정하고 로그인</button></div>`);
+  $('#cPin').focus();
+  $('#cGo').onclick=async()=>{const p1=$('#cPin').value.trim(),p2=$('#cPin2').value.trim();if(!/^\d{4,8}$/.test(p1)){toast('PIN은 숫자 4~8자리예요');return}if(p1!==p2){toast('두 PIN이 달라요');return}
+    try{const r=await store.rpc('bc_claim',{p_member:mid,p_pin:p1});if(r&&r.error){toast(r.error);return}authDone(r,after)}catch(e){toast('PIN을 정하지 못했어요. 잠시 후 다시 해 주세요')}};
+}
+function openAccount(){
+  const m=me();
+  showOv(`<h2>${esc(m?mName(m):'내 계정')}</h2><p class="sub">${isMgr()?'매니저':'멤버'}로 로그인했어요.</p><span class="lb">PIN 바꾸기</span><div class="grid2"><div><label class="lb" for="oPin">지금 PIN</label><input type="password" id="oPin" inputmode="numeric" autocomplete="current-password" maxlength="8"></div><div><label class="lb" for="nPin">새 PIN</label><input type="password" id="nPin" inputmode="numeric" autocomplete="new-password" maxlength="8"></div></div><div class="acts" style="justify-content:flex-start"><button class="ghost" id="cpGo">PIN 바꾸기</button></div><div class="acts"><button class="ghost danger" id="outGo" style="margin-right:auto">로그아웃</button><button class="ghost" data-close>닫기</button></div>`);
+  $('#cpGo').onclick=async()=>{const o=$('#oPin').value.trim(),n=$('#nPin').value.trim();if(!/^\d{4,8}$/.test(n)){toast('새 PIN은 숫자 4~8자리예요');return}
+    try{const r=await store.rpc('bc_change_pin',{p_token:SES.token,p_old:o,p_new:n});if(r&&r.error){toast(r.error);return}closeOv();toast('PIN을 바꿨어요')}catch(e){toast('PIN을 바꾸지 못했어요')}};
+  $('#outGo').onclick=async()=>{if(ls.get('bc-push')==='1')await pushOff();try{await store.rpc('bc_logout',{p_token:SES.token})}catch(e){}setSes(null);closeOv();render();toast('로그아웃했어요')};
+}
+
 /* ---------- 알림: 새 소식함 · 공지 · 푸시 ---------- */
 const npref=()=>{let o={};try{o=JSON.parse(ls.get('bc-npref')||'{}')||{}}catch(e){}const r={};for(const k in NPREF)r[k]=typeof o[k]==='boolean'?o[k]:NPREF[k][1];return r};
 function inbox(){
@@ -678,16 +724,16 @@ function drawPush(){
 async function curSub(){if(!swReg)return null;try{return await swReg.pushManager.getSubscription()}catch(e){return null}}
 async function pushOn(){
   const st=pushState();if(!st.ok){toast(st.msg);return}
-  if(!me()){openWho(()=>openBell());toast('먼저 내 이름을 골라 주세요');return}
+  if(!SES||!me()){openAuth(()=>openBell());toast('먼저 로그인해 주세요');return}
   try{
     const perm=await Notification.requestPermission();if(perm!=='granted'){toast('알림을 허용해야 받을 수 있어요');drawPush();return}
     let sub=await curSub();if(!sub)sub=await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapidPublicKey)});
-    await store.rpc('bc_subscribe',{p_endpoint:sub.endpoint,p_member:me(),p_sub:sub.toJSON(),p_prefs:npref(),p_active:true});
+    const rr=await store.rpc('bc_push_sub',{p_token:SES.token,p_endpoint:sub.endpoint,p_sub:sub.toJSON(),p_prefs:npref(),p_active:true});if(rr&&rr.error)throw new Error(rr.error);
     ls.set('bc-push','1');drawPush();toast('이 기기에서 알림을 켰어요');
   }catch(e){toast('알림을 켜지 못했어요 ('+((e&&e.message)||e)+')')}
 }
-async function pushOff(){const sub=await curSub();try{if(sub){await store.rpc('bc_subscribe',{p_endpoint:sub.endpoint,p_member:me()||'',p_sub:sub.toJSON(),p_prefs:npref(),p_active:false});await sub.unsubscribe()}}catch(e){}ls.set('bc-push',null);drawPush();toast('이 기기 알림을 껐어요')}
-async function pushSync(){if(mode!=='supa'||ls.get('bc-push')!=='1')return;const sub=await curSub();if(!sub)return;try{await store.rpc('bc_subscribe',{p_endpoint:sub.endpoint,p_member:me()||'',p_sub:sub.toJSON(),p_prefs:npref(),p_active:true})}catch(e){}}
+async function pushOff(){const sub=await curSub();try{if(sub){if(SES)await store.rpc('bc_push_sub',{p_token:SES.token,p_endpoint:sub.endpoint,p_sub:sub.toJSON(),p_prefs:npref(),p_active:false});await sub.unsubscribe()}}catch(e){}ls.set('bc-push',null);drawPush();toast('이 기기 알림을 껐어요')}
+async function pushSync(){if(mode!=='supa'||!SES||ls.get('bc-push')!=='1')return;const sub=await curSub();if(!sub)return;try{await store.rpc('bc_push_sub',{p_token:SES.token,p_endpoint:sub.endpoint,p_sub:sub.toJSON(),p_prefs:npref(),p_active:true})}catch(e){}}
 async function pushTest(){const sub=await curSub();if(!sub){toast('알림이 꺼져 있어요');return}try{await store.rpc('bc_test_push',{p_endpoint:sub.endpoint});toast('테스트 알림을 보냈어요. 몇 초 안에 도착해요')}catch(e){toast('테스트를 보내지 못했어요. 1분 뒤 다시 해 보세요')}}
 function openBell(){
   const ib=inbox(),pr=npref(),mg=isMgr();
@@ -724,7 +770,12 @@ async function regSW(){
 /* ---------- 저장소 ---------- */
 async function save(c,id,v){const T=demo?D:R;T[c]={...T[c],[id]:v};render();if(demo)return;try{await store.put(c,id,v)}catch(e){fail(e)}}
 async function remove(c,id){const T=demo?D:R,m={...T[c]};delete m[id];T[c]=m;render();if(demo)return;try{await store.del(c,id)}catch(e){fail(e)}}
-function fail(e){const code=e&&e.code;if(mode==='claude'&&code==='invalid_argument')toast('저장할 권한이 없어요. 매니저 일은 페이지 주인만, 글쓰기는 편집자로 초대된 사람만 할 수 있어요.');else if(code==='quota_exceeded')toast('저장 공간이 꽉 찼어요. 오래된 글을 정리해 주세요.');else toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}
+function fail(e){const code=e&&e.code;
+  if(mode==='supa'){if(store&&store.pull)store.pull().catch(()=>{});
+    if(code==='login_required'){setSes(null);render();openAuth();toast('다시 로그인해 주세요');return}
+    if(code==='forbidden'){toast('내 글만 고치거나 지울 수 있어요');return}
+    if(code==='manager_only'){toast('매니저만 할 수 있어요');return}
+    if(code){toast(String(code));return}}if(mode==='claude'&&code==='invalid_argument')toast('저장할 권한이 없어요. 매니저 일은 페이지 주인만, 글쓰기는 편집자로 초대된 사람만 할 수 있어요.');else if(code==='quota_exceeded')toast('저장 공간이 꽉 찼어요. 오래된 글을 정리해 주세요.');else toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')}
 function mkLocal(){const K='bc-data-v1';let data={};try{data=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){}const keep=()=>{try{localStorage.setItem(K,JSON.stringify(data))}catch(e){}};
   return {label:'이 브라우저에만 저장 (혼자 체험용)',start(cb){COLS.forEach(c=>cb(c,{...(data[c]||{})}))},async put(c,id,v){data[c]={...(data[c]||{}),[id]:v};keep()},async del(c,id){if(data[c]){delete data[c][id];keep()}}}}
 function mkClaude(db){const q={};const one=(k,f)=>(q[k]=(q[k]||Promise.resolve()).catch(()=>{}).then(f));
@@ -733,9 +784,11 @@ function mkClaude(db){const q={};const one=(k,f)=>(q[k]=(q[k]||Promise.resolve()
 function mkSupa(url,key){const base=url.replace(/\/+$/,'')+'/rest/v1/bc_docs',h={apikey:key,'Content-Type':'application/json'};if(/^eyJ/.test(key))h.Authorization='Bearer '+key;let on=null;
   const pull=async()=>{const all=[];for(let o=0;;o+=1000){const r=await fetch(base+'?select=col,id,data&order=col,id&limit=1000&offset='+o,{headers:h});if(!r.ok)throw new Error('불러오기 실패 ('+r.status+')');const rows=await r.json();all.push(...rows);if(rows.length<1000)break}const m={};COLS.forEach(c=>m[c]={});all.forEach(x=>{if(has(m,x.col)&&x.data&&typeof x.data==='object')m[x.col][x.id]=x.data});COLS.forEach(c=>on(c,m[c]))};
   const pull2=()=>pull().catch(e=>toast(e.message+' · BC_CONFIG와 SQL 실행을 확인해 주세요'));
-  return {label:'Supabase 공유 저장소',async rpc(fn,body){const r=await fetch(url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body)});if(!r.ok)throw new Error(fn+' '+r.status)},start(cb){on=cb;pull2();setInterval(()=>{if(document.visibilityState==='visible')pull2()},8000)},
-    async put(c,id,v){const r=await fetch(base+'?on_conflict=col,id',{method:'POST',headers:{...h,Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{col:c,id,data:v,updated_at:new Date().toISOString()}])});if(!r.ok)throw new Error('save '+r.status);pull2()},
-    async del(c,id){const r=await fetch(base+'?col=eq.'+encodeURIComponent(c)+'&id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:h});if(!r.ok)throw new Error('del '+r.status);pull2()}}}
+  const rpc=async(fn,body)=>{const r=await fetch(url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body)});const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&j.message)||fn+' '+r.status);return j};
+  const chk=r=>{if(r&&r.error){const e=new Error(r.error);e.code=r.error;throw e}};
+  return {label:'Supabase 공유 저장소 (이름+PIN 로그인)',rpc,pull,start(cb){on=cb;pull2();setInterval(()=>{if(document.visibilityState==='visible')pull2()},8000)},
+    async put(c,id,v){chk(await rpc('bc_put',{p_token:SES?SES.token:'',p_col:c,p_id:id,p_data:v}));pull2()},
+    async del(c,id){chk(await rpc('bc_del',{p_token:SES?SES.token:'',p_col:c,p_id:id}));pull2()}}}
 
 /* ---------- 예시 데이터 (예시 화면에서만 씀, 저장 안 됨) ---------- */
 function makeDemo(){
@@ -776,6 +829,7 @@ function makeDemo(){
 const hasReal=()=>Object.keys(R.books).length+Object.keys(R.members).length>0;
 function startReal(){demo=false;S=R;ls.set('bc-demo-off','1');ui.book=null;ui.fb='all';ui.ft='all';ui.filter='all';render();
   if(mode==='claude'&&ownerFlag!==null){openWho(ownerFlag?()=>{toast('이제 첫 책을 올려 보세요');openBook()}:null)}
+  else if(authOn())openAuth();
   else if(!conf().pin)openSetup();else openWho();
 }
 
@@ -797,12 +851,13 @@ document.addEventListener('click',e=>{
   else if(t.id==='noticeX'){if(NT[0])ls.set('bc-notice-x',NT[0].id);render()}
   else if(t.id==='installBtn'){if(bip){bip.prompt();bip.userChoice.finally(()=>{bip=null;render()})}}
   else if(t.id==='installX'){ls.set('bc-install-off','1');render()}
-  else if(t.id==='meBtn')openWho();
+  else if(t.id==='meBtn'){if(authOn()&&!demo&&SES)openAccount();else openWho()}
   else if(t.id==='roleBtn'){demoRole=demoRole==='mgr'?'guest':'mgr';render();toast(demoRole==='mgr'?'매니저로 보는 중이에요':'게스트로 보는 중이에요. 책 등록·출석 체크가 숨겨져요')}
   else if(t.id==='vFloat'||t.id==='vFolder'){ui.view=t.id==='vFloat'?'float':'folder';ls.set('bc-view',ui.view);if(ui.view==='folder'&&ui.fb==='all'&&ui.book){ui.fb=ui.book;ui.ft='all'}render()}
   else if(t.id==='bEdit')openBook(ui.book);
   else if(t.id==='fWrite'){const b=BK[ui.fb]?ui.fb:ui.book;if(b)openWrite(b);else toast('아직 책이 없어요')}
   else if(t.id==='startReal')startReal();
+  else if(t.id==='pinMake'){if(authOn())openAuth();else openLogin()}
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!$('#ov').hidden){closeOv();return}
@@ -821,7 +876,8 @@ setInterval(()=>{if($('#ov').hidden)render()},60000);
 /* ---------- 시작 ---------- */
 async function boot(){
   const cfg=CFG;regSW();
-  if(cfg.supabaseUrl&&cfg.supabaseKey){store=mkSupa(String(cfg.supabaseUrl),String(cfg.supabaseKey));mode='supa'}
+  if(cfg.supabaseUrl&&cfg.supabaseKey){store=mkSupa(String(cfg.supabaseUrl),String(cfg.supabaseKey));mode='supa';loadSes();
+    if(SES)store.rpc('bc_whoami',{p_token:SES.token}).then(r=>{if(!r||!r.member){setSes(null);toast('다시 로그인해 주세요')}else setSes({...SES,role:r.role==='manager'?'manager':'member'});render()}).catch(()=>{})}
   else{
     let ok=false;for(let i=0;i<8&&!ok;i++){ok=!!(window.claude&&typeof window.claude.use==='function');if(!ok)await new Promise(r=>setTimeout(r,200))}
     let db=null;if(ok){try{db=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))])}catch(e){db=null}}
