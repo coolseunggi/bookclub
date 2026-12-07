@@ -1,0 +1,17 @@
+{
+  "name": "독서모임 둥둥 서재",
+  "short_name": "둥둥 서재",
+  "description": "책 표지 주변에 글이 떠다니는 우리 독서모임 서재",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2944c4",
+  "theme_color": "#2944c4",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
