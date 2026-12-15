@@ -232,7 +232,7 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
     <section id="floatView" aria-label="구름 보기">
       <button class="shelfbtn" id="shelfBtn" aria-expanded="false" aria-controls="shelf"><span class="stackic" id="shelfIc" aria-hidden="true"></span><span id="shelfLbl">책장 펼치기</span></button>
       <nav class="shelf" id="shelf" aria-label="책 목록" hidden></nav>
-      <div class="bhead"><div><h2 id="bTitle"></h2><p id="bMeta"></p></div><div class="tools"><button class="pill" id="bQuote" hidden>밑줄 카드</button><button class="pill" id="bEdit" hidden>책 정보 수정</button></div></div>
+      <div class="bhead"><div><h2 id="bTitle"></h2><p id="bMeta"></p></div><div class="tools"><button class="pill" id="bFiles" hidden>원문·자료</button><button class="pill" id="bQuote" hidden>밑줄 카드</button><button class="pill" id="bEdit" hidden>책 정보 수정</button></div></div>
       <div class="chips" id="chips"></div>
       <div class="stage" id="stage" role="region" aria-label="표지와 떠다니는 글"></div>
     </section>
@@ -427,6 +427,9 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
 .top4 .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;margin-top:6px;line-height:1.35}
 .top4 .no{border:2px dashed var(--ln);box-shadow:none;display:grid;place-items:center;color:var(--mu);font-size:13px}
 .plist{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:6px}
+.plist .fbtn{display:grid;gap:2px;border:1px solid var(--ln);border-radius:10px;padding:8px 12px;color:var(--ink);text-decoration:none;min-height:44px;word-break:break-all}
+.plist a.fbtn:hover{border-color:var(--btn)}
+.plist .fbtn small{font-size:13px;color:var(--mu)}
 .plist button{width:100%;text-align:left;border:1px solid var(--ln);background:none;border-radius:10px;padding:8px 12px;color:var(--ink);display:grid;gap:2px;min-height:44px}
 .plist small{font-size:13px;color:var(--mu)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:10px}
@@ -484,7 +487,9 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const has=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
-const COLS=['books','members','posts','comments','att','settings','theme','notices','cands','cvotes','reacts'];
+const COLS=['books','members','posts','comments','att','settings','theme','notices','cands','cvotes','reacts','files'];
+const FILE_EXT=/\.(pdf|hwp|hwpx|doc|docx|ppt|pptx|xls|xlsx|txt|md|rtf|epub|jpg|jpeg|png|gif|webp|heic)$/i,FILE_MAX=10*1024*1024;
+const fsz=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
 const REACTS={like:'공감',q:'좋은 질문',no:'반박'};
 const COVER_URL=/^https:\/\/books\.google(usercontent)?\.com\/[^\s"'<>]+$/;
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -513,7 +518,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const hosted=()=>window.top===window&&(location.protocol==='https:'||location.hostname==='localhost');
 const b64u=x=>{const b=atob((x+'='.repeat((4-x.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const cutTxt=(t,n)=>{t=String(t).replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
-const APP_VER='2026.12.15-3';
+const APP_VER='2026.12.15-4';
 const DAY=864e5,WD='일월화수목금토';
 const IMG=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const pad=n=>String(n).padStart(2,'0');
@@ -536,7 +541,7 @@ const lum=a=>{const c=a.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)
 const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="currentColor" opacity=".85"/></svg>';
 
 const R={};COLS.forEach(c=>R[c]={});
-let CD=[],VT={},RX={};
+let CD=[],VT={},RX={},FS=[];
 let SES=null,ready=false,NT=[],PM={},swReg=null,bip=null,demoSeen=0,D=null,S=R,demo=false,readOnly=false,store=null,mode='',demoMe='m1',demoRole='mgr',ownerFlag=null,tick=0,lastW=0,onClose=null,seenThemeAt=0,skyK='',BK={},PS=[],CM={};
 const ui={view:ls.get('bc-view')==='folder'?'folder':'float',book:null,filter:'all',fb:'all',ft:'all',q:'',rk:null,open:null,rules:false,preview:null,shelf:false};
 
@@ -559,6 +564,7 @@ function prep(){
   Object.entries(S.books).forEach(([id,b])=>{const pd=Math.round(+b.preDays);BK[id]={id,title:String(b.title||'제목 없음'),author:String(b.author||''),kind:b.kind==='essay'?'essay':'book',date:isDate(b.date)?b.date:'',presenter:String(b.presenter||''),color:Math.abs(b.color|0)%COVERS.length,cover:IMG.test(b.cover||'')||COVER_URL.test(b.cover||'')?b.cover:'',time:/^\d\d:\d\d$/.test(b.time||'')?b.time:'',place:String(b.place||'').slice(0,40),preDays:pd>=1&&pd<=7?pd:1,created:+b.created||0}});
   CD=Object.entries(S.cands).map(([id,c])=>({id,title:String(c.title||'').slice(0,60),author:String(c.author||'').slice(0,40),kind:c.kind==='essay'?'essay':'book',reason:String(c.reason||'').slice(0,200),by:String(c.by||''),picked:typeof c.picked==='string'?c.picked:'',created:+c.created||0})).filter(c=>c.title);
   VT={};Object.values(S.cvotes).forEach(v=>{const c=String(v&&v.cand||''),m=String(v&&v.member||'');if(c&&m)(VT[c]=VT[c]||new Set()).add(m)});
+  FS=Object.entries(S.files).map(([id,f])=>({id,book:String(f.book||''),member:String(f.member||''),name:String(f.name||'자료').slice(0,120),size:+f.size||0,url:/^https:\/\/(drive|docs)\.google\.com\//.test(f.url||'')?f.url:'',created:+f.created||0})).sort((a,b)=>b.created-a.created);
   RX={};Object.values(S.reacts).forEach(r=>{const p=String(r&&r.post||''),k=String(r&&r.kind||''),m=String(r&&r.member||'');if(p&&m&&has(REACTS,k)){const o=RX[p]=RX[p]||{};(o[k]=o[k]||new Set()).add(m)}});
   PS=Object.entries(S.posts).map(([id,p])=>({id,book:String(p.book||''),member:String(p.member||''),type:has(TYPES,p.type)?p.type:'free',text:String(p.text??''),html:typeof p.html==='string'?p.html.slice(0,120000):'',created:+p.created||0,edited:+p.edited||0})).sort((a,b)=>b.created-a.created);
   CM={};
@@ -682,7 +688,7 @@ const cmHtml=c=>`<b>${esc(mName(c.member))}</b>${esc(c.text)}`;
 function drawStage(){
   const st=$('#stage'),b=BK[ui.book],W=st.clientWidth,mg=isMgr();
   if(!W)return;lastW=W;
-  $('#bEdit').hidden=!(b&&mg);$('#bQuote').hidden=!b;
+  $('#bEdit').hidden=!(b&&mg);$('#bQuote').hidden=!b;{const fb=$('#bFiles'),fn=b?FS.filter(f=>f.book===b.id).length:0;fb.hidden=!b;fb.textContent='원문·자료'+(fn?' '+fn:'')}
   if(!b){
     $('#bTitle').textContent='아직 책이 없어요';$('#bMeta').textContent='책이나 에세이를 올리면 표지가 놓이고, 멤버들 글이 그 주변을 구름처럼 떠다녀요.';$('#chips').innerHTML='';
     st.style.height='420px';st.innerHTML=`<div class="empty"><div><p class="serif" style="font-size:24px">${mg?'첫 책을 올려 볼까요?':'매니저가 첫 책을 올리면 여기 표지가 놓여요.'}</p>${mg?'<button class="pri" id="addBook2">책 추가</button>':''}</div></div>`;return;
@@ -1035,6 +1041,7 @@ function inbox(){
   for(const n of NT)if(n.at>cut)it.push({t:n.at,title:'매니저 공지',body:n.text,go:''});
   for(const b of Object.values(BK))if(b.created>cut)it.push({t:b.created,title:'새 책 '+bt(b),body:fmtD(b.date)+' 모임'+(b.presenter?' · 발제 '+mName(b.presenter):''),go:'#b-'+b.id});
   for(const p of PS)if(p.created>cut&&p.member!==m){const b=BK[p.book];it.push({t:p.created,title:(b?bt(b)+' ':'')+'새 '+TYPES[p.type][0],body:mName(p.member)+': '+(locked(p)?'(내 사전글을 올리면 볼 수 있어요)':p.text),go:'#p-'+p.id})}
+  for(const f of FS)if(f.created>cut&&f.member!==m){const b=BK[f.book];it.push({t:f.created,title:(b?bt(b)+' ':'')+'새 원문·자료',body:mName(f.member)+': '+f.name,go:'#f-'+f.book})}
   for(const c of CD)if(c.created>cut&&c.by!==m)it.push({t:c.created,title:'새 책 후보 '+bt(c),body:mName(c.by)+' 추천'+(c.reason?': '+c.reason:''),go:'#cands'});
   if(m)for(const pid in CM){const p=PM[pid];if(!p||!(p.member===m||CM[pid].some(c=>c.member===m)))continue;for(const c of CM[pid])if(c.created>cut&&c.member!==m)it.push({t:c.created,title:p.member===m?'내 글에 댓글':'댓글 단 글에 새 댓글',body:mName(c.member)+': '+c.text,go:'#p-'+pid})}
   const th=theme();if(!ui.preview&&th.at>cut&&th.by&&th.by!==m)it.push({t:th.at,title:'서재가 새로 꾸며졌어요',body:mName(th.by)+' 님이 꾸몄어요',go:''});
@@ -1082,6 +1089,7 @@ function route(){
   if(h.startsWith('p-')&&PM[h.slice(2)]){const p=PM[h.slice(2)];ui.book=p.book;ui.view='float';render();openRead(p.id)}
   else if(h.startsWith('b-')&&BK[h.slice(2)]){ui.book=h.slice(2);ui.filter='all';ui.view='float';render()}
   else if(h==='notice')openBell();
+  else if(h.startsWith('f-')&&BK[h.slice(2)]){ui.book=h.slice(2);ui.view='float';render();openFiles(h.slice(2))}
   else if(h==='cands')openCands();
   else if(h==='wrap')openWrap();
   else return;
@@ -1182,6 +1190,7 @@ function makeDemo(){
    ['c5','침묵의 봄','레이첼 카슨','book','m3','소설 말고 다른 분야도 한 번 섞어 보면 좋겠어요.',['m5']]
   ].forEach(([id,title,author,kind,by,reason,vs],i)=>{T.cands[id]={title,author,kind,reason,by,created:Date.now()-(9-i)*36e5};vs.forEach(m=>T.cvotes[id+'_'+m]={cand:id,member:m,at:Date.now()-i*6e5})});
   [['p2','like',['m3','m5','m6']],['p2','q',['m2']],['p3','like',['m1','m5']],['p1','q',['m1','m2','m5']],['p6','like',['m1','m3']],['p14','like',['m1','m2','m3']],['p11','like',['m5']]].forEach(([p,k,ms])=>ms.forEach(m=>T.reacts[p+'_'+m+'_'+k]={post:p,member:m,kind:k,at:Date.now()-36e5}));
+  T.files.f1={book:'b3',member:'m3',name:'아몬드 함께 읽을 부분.pdf',size:842000,url:'',created:Date.now()-5*36e5};
   T.members.m1.top4=['아몬드','데미안','어린 왕자','인연'];T.members.m2.top4=['인연','불편한 편의점','데미안',''];
   T.theme.main={...TDEF,motto:'이번 주도 끝까지 읽고 오기!',deco:'snow',by:'m2',at:Date.now()-3*36e5};
   T.notices.n1={text:'이번 주 모임은 수요일 저녁 7시, 학교 앞 카페 2층이에요. 늦으면 톡방에 미리 말해 주세요!',by:'m1',at:Date.now()-5*36e5};
@@ -1229,6 +1238,7 @@ function drawWeek(){
     if(ln)extra+=`<p class="wk-x">${LOCK}내 ${lab}을 올리면 다른 사람 글 ${ln}개가 열려요</p>`;
     const ess=books().find(b=>b.date&&b.id!==n.id&&now>=dues(b).meet&&now<dues(b).after&&status(b,m).att==='out'&&status(b,m).essay==='wait');
     if(ess)extra+=`<p class="wk-x">${esc(bt(ess))} 결석 에세이 · ${esc(fmtD(ymd(new Date(dues(ess).after-DAY))))}까지 <button class="xs" id="wkEss" data-b="${esc(ess.id)}">쓰기</button></p>`}
+  const nf=FS.filter(f=>f.book===n.id).length;if(nf)extra+=`<p class="wk-x">원문·자료 ${nf}개 <button class="xs" id="wkFiles" data-b="${esc(n.id)}">보기</button></p>`;
   el.innerHTML=`<div><p class="wk-k">이번 모임 <span class="dday">${dd<=0?'오늘':'D-'+dd}</span></p><h2 class="wk-t">${esc(bt(n))}</h2><p class="wk-m">${esc(meta)}</p></div><div class="wk-r"><p class="wk-s">${st}</p><div class="wk-bar" aria-hidden="true"><i style="width:${ms.length?Math.round(done/ms.length*100):0}%"></i></div><p class="wk-c">${ms.length}명 중 ${done}명이 ${n.presenter?'사전글·발제글':'사전글'}을 냈어요</p><div class="acts">${btn}<button class="ghost" id="wkBook" data-b="${esc(n.id)}">책 보러 가기</button></div>${extra}</div>`;
   el.hidden=false;
 }
@@ -1338,6 +1348,33 @@ function openQuote(text,bid){
   $('#qShare').onclick=async()=>{if(CFG.preview){toast('미리보기에서는 공유가 막혀 있어요');return}try{const bl=await blob(),f=new File([bl],'밑줄카드.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'밑줄 카드'})}else toast('이 브라우저는 바로 공유가 안 돼요. 이미지 저장 후 올려 주세요')}catch(e){}};
 }
 
+/* ---------- 원문·자료: 올리면 서버(bc-files)가 드라이브에 저장하고 목록에 기록 ---------- */
+async function fileApi(o){
+  if(!SES)throw new Error('로그인한 뒤에 할 수 있어요');
+  const fd=new FormData();fd.append('token',SES.token);for(const k in o)fd.append(k,o[k]);
+  const r=await fetch(CFG.supabaseUrl.replace(/\/+$/,'')+'/functions/v1/bc-files',{method:'POST',body:fd});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok||j.error)throw new Error(j.error||'처리하지 못했어요 (HTTP '+r.status+')');
+  if(store&&store.pull)await store.pull().catch(()=>{});
+  return j;
+}
+function openFiles(bid){
+  const b=BK[bid];if(!b)return;const live=authOn()&&!demo;
+  showOv(`<h2>${esc(bt(b))} 원문·자료</h2><p class="sub">읽을 원문이나 참고 자료를 올리는 곳이에요. 올린 파일은 구글 드라이브에도 저장되고, 눌러서 바로 열어 볼 수 있어요.</p><ul class="plist" id="fL"></ul><span class="lb">파일 올리기</span><p class="sub" style="margin:2px 0 0">PDF, 한글, 워드, 파워포인트, 엑셀, 이미지, 텍스트 · 10MB까지</p><div class="acts" style="justify-content:flex-start;margin-top:8px;align-items:center"><label class="ghost up">파일 고르기<input type="file" id="fIn" class="sr" accept=".pdf,.hwp,.hwpx,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.rtf,.epub,image/*"></label><span id="fSt" style="font-size:14px;color:var(--mu)"></span></div><div class="acts"><button class="ghost" data-close>닫기</button></div>`);
+  const draw=()=>{prep();const ul=$('#fL');if(!ul)return;const m=me(),mg=isMgr(),L=FS.filter(f=>f.book===bid);
+    ul.innerHTML=L.map(f=>{const inner=`<span>${esc(f.name)}</span><small>${esc(mName(f.member))} · ${esc(fsz(f.size))} · ${esc(ago(f.created))}${f.url?' · 눌러서 열기':''}</small>`;return `<li style="display:flex;gap:6px;align-items:stretch">${f.url?`<a class="fbtn" style="flex:1" href="${esc(f.url)}" target="_blank" rel="noopener">${inner}</a>`:`<span class="fbtn" style="flex:1">${inner}</span>`}${live&&(f.member===m||mg)?`<button class="xs danger" data-fx="${esc(f.id)}">지우기</button>`:''}</li>`}).join('')||'<li class="sub">아직 올린 파일이 없어요.</li>';
+    $$('#fL [data-fx]').forEach(x=>x.onclick=()=>ask('이 파일을 지울까요? 드라이브에서도 휴지통으로 옮겨져요.',async()=>{try{await fileApi({op:'delete',id:x.dataset.fx});toast('지웠어요')}catch(e){toast(e.message)}openFiles(bid)},'지우기'))};
+  draw();
+  $('#fIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    if(!live){$('#fSt').textContent='예시 화면에서는 올릴 수 없어요.';return}
+    if(!guard())return;
+    if(f.size>FILE_MAX){toast('10MB까지 올릴 수 있어요');return}
+    if(!FILE_EXT.test(f.name)){toast('PDF, 한글, 워드, 파워포인트, 엑셀, 이미지, 텍스트 파일만 올릴 수 있어요');return}
+    $('#fSt').textContent='올리는 중… 드라이브에 저장하느라 몇 초 걸려요';
+    try{await fileApi({op:'upload',book:bid,file:f});toast('올렸어요. 드라이브에도 저장했어요')}catch(err){toast(err.message)}
+    if($('#fSt'))$('#fSt').textContent='';draw()};
+}
+
 /* ---------- 이벤트 ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,tr[data-post]');if(!t||!t.isConnected||t.closest('#ov'))return;const d=t.dataset;
@@ -1369,6 +1406,8 @@ document.addEventListener('click',e=>{
   else if(t.id==='wrapBtn')openWrap();
   else if(d.prof)openProfile(d.prof);
   else if(t.id==='bQuote')openQuote('',ui.book);
+  else if(t.id==='bFiles')openFiles(ui.book);
+  else if(t.id==='wkFiles')openFiles(d.b);
   else if(t.id==='wkGo'){const n=nextBook();if(n)openWrite(n.id,null,{type:d.t})}
   else if(t.id==='wkEss')openWrite(d.b,null,{type:'essay'});
   else if(t.id==='wkBook'){ui.book=d.b;ui.filter='all';ui.view='float';render();setTimeout(()=>$('#floatView').scrollIntoView({behavior:'smooth',block:'start'}),60)}
