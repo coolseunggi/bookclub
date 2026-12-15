@@ -509,7 +509,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const hosted=()=>window.top===window&&(location.protocol==='https:'||location.hostname==='localhost');
 const b64u=x=>{const b=atob((x+'='.repeat((4-x.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const cutTxt=(t,n)=>{t=String(t).replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
-const APP_VER='2026.12.08-3';
+const APP_VER='2026.12.15-1';
 const DAY=864e5,WD='일월화수목금토';
 const IMG=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const pad=n=>String(n).padStart(2,'0');
