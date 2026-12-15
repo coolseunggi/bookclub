@@ -368,7 +368,7 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
 .tb button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .ed{min-height:220px;max-height:50vh;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin-top:10px;font-size:16px;line-height:1.75;outline:none;overflow-wrap:anywhere}
 .ed:focus{border-color:var(--btn);box-shadow:0 0 0 3px color-mix(in srgb,var(--btn) 20%,transparent)}
-.ed.empty::before{content:attr(data-ph);color:var(--mu);pointer-events:none;display:block;height:0}
+.ed.blank::before{content:attr(data-ph);color:var(--mu);pointer-events:none;display:block;height:0}
 .rt blockquote{margin:.6em 0;padding:.2em .9em;border-left:4px solid var(--btn);color:var(--mu);font-family:"Gowun Batang",serif}
 .rt ul,.rt ol{margin:.4em 0;padding-left:1.4em}
 .rt hr{border:0;border-top:1px dashed var(--ln);margin:1em 0}
@@ -518,7 +518,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const hosted=()=>window.top===window&&(location.protocol==='https:'||location.hostname==='localhost');
 const b64u=x=>{const b=atob((x+'='.repeat((4-x.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const cutTxt=(t,n)=>{t=String(t).replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
-const APP_VER='2026.12.15-4';
+const APP_VER='2026.12.15-5';
 const DAY=864e5,WD='일월화수목금토';
 const IMG=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const pad=n=>String(n).padStart(2,'0');
@@ -817,7 +817,7 @@ function openWrite(bid,editId,opt){
   try{document.execCommand('styleWithCSS',false,false);document.execCommand('defaultParagraphSeparator',false,'div')}catch(e){}
   const plain=()=>ed.innerText.replace(/ /g,' ').replace(/\n{3,}/g,'\n\n').trim();
   const need=()=>(type==='pre'||type==='lead')&&!(ed0&&ed0.member!==m)?conf().minChars:0;
-  const upd=()=>{$('#wHint').textContent=hintFor(b,type);ed.dataset.ph=PH[type];ed.classList.toggle('empty',!plain());$$('.tc').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===type));const n=plain().length,q=need(),c=$('#wCount');c.textContent=q?n+' / '+q+'자':n+'자';c.classList.toggle('low',!!q&&n<q)};
+  const upd=()=>{$('#wHint').textContent=hintFor(b,type);ed.dataset.ph=PH[type];ed.classList.toggle('blank',!plain());$$('.tc').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===type));const n=plain().length,q=need(),c=$('#wCount');c.textContent=q?n+' / '+q+'자':n+'자';c.classList.toggle('low',!!q&&n<q)};
   const putTpl=()=>{if(type==='lead'&&!ed0&&!plain()){fill(LEADT);tpl=true}else if(type!=='lead'&&tpl){fill('');tpl=false}};
   const keep=()=>{const sel=getSelection();if(sel.rangeCount&&ed.contains(sel.anchorNode))selR=sel.getRangeAt(0).cloneRange()};
   const back=()=>{const sel=getSelection();if(sel.rangeCount&&ed.contains(sel.anchorNode)&&document.activeElement===ed)return;ed.focus();if(selR){sel.removeAllRanges();sel.addRange(selR)}};
