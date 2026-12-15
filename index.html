@@ -513,7 +513,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const hosted=()=>window.top===window&&(location.protocol==='https:'||location.hostname==='localhost');
 const b64u=x=>{const b=atob((x+'='.repeat((4-x.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const cutTxt=(t,n)=>{t=String(t).replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
-const APP_VER='2026.12.15-2';
+const APP_VER='2026.12.15-3';
 const DAY=864e5,WD='일월화수목금토';
 const IMG=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const pad=n=>String(n).padStart(2,'0');
@@ -597,7 +597,6 @@ function scores(){
   return members().map(m=>{
     const got=[];
     for(const b of bs){
-      if(m.joined&&b.date<m.joined)continue;
       const s=status(b,m.id),it=[],mine=PS.filter(p=>p.book===b.id&&p.member===m.id),n=t=>mine.filter(p=>p.type===t).length;
       if(s.att==='in')it.push(['출석',r.pAtt]);
       if(s.isP){if(s.lead==='ok')it.push(['발제글',r.pLead]);else if(s.lead==='late')it.push(['발제글 늦음',r.pLate])}
