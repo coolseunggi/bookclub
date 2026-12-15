@@ -1,0 +1,6 @@
+-- 새 기능 (마이그레이션 bookclub_features, bookclub_features_del)
+-- bc_put: cands(올린 사람·매니저, by 서버가 넣음, picked는 매니저만), cvotes(id = 후보_본인), reacts(id = 글_본인_종류, 종류 like|q|no)
+-- bc_del: cvotes·reacts는 본인(또는 매니저), cands는 올린 사람(또는 매니저)
+-- 임시저장: private.bc_drafts(member pk, data jsonb {id: draft}) + bc_draft_save / bc_draft_list / bc_draft_del
+--   글 하나 150KB, 50개까지, 지우기는 data - id (DELETE 문 없음)
+-- 본문은 Supabase 마이그레이션 기록 bookclub_features, bookclub_features_del 참고

@@ -1332,7 +1332,7 @@ function openQuote(text,bid){
 
 /* ---------- 이벤트 ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,tr[data-post]');if(!t||t.closest('#ov'))return;const d=t.dataset;
+  const t=e.target.closest('button,tr[data-post]');if(!t||!t.isConnected||t.closest('#ov'))return;const d=t.dataset;
   if(d.book){ui.book=d.book;ui.filter='all';ui.shelf=false;render()}
   else if(t.id==='addBook'||t.id==='addBook2'||t.id==='addBook3')openBook();
   else if(t.id==='coverBtn')openWrite(ui.book);

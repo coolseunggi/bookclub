@@ -48,6 +48,13 @@ const midnight = (d: string, add = 0) => {
   const [y, m, dd] = d.split("-").map(Number);
   return Date.UTC(y, m - 1, dd + add) - KST;
 };
+// 책마다 정한 사전글·발제글 마감: 모임 n일 전 밤 12시 (기본: 전날)
+const preDays = (b: any) => { const n = Math.round(Number(b?.preDays)); return n >= 1 && n <= 7 ? n : 1; };
+const shift = (d: string, add: number) => {
+  const [y, m, dd] = d.split("-").map(Number), t = new Date(Date.UTC(y, m - 1, dd + add));
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(t.getUTCDate()).padStart(2, "0")}`;
+};
+const dueTxt = (b: any) => /^\d{4}-\d\d-\d\d$/.test(b?.date || "") ? `${fmt(shift(b.date, -preDays(b)))} 밤 12시` : "모임 전날 밤 12시";
 
 async function send(list: Sub[], msg: Msg) {
   if (!list.length) return 0;
@@ -80,10 +87,11 @@ async function onDoc(ev: any) {
   const nm = (m: string) => members[m]?.name || "누군가";
 
   if (col === "posts" && op === "INSERT") {
-    const b = (await docs("books"))[d.book];
+    const [books, settings] = await Promise.all([docs("books"), docs("settings")]);
+    const b = books[d.book], hide = settings.main?.lock === true && (d.type === "pre" || d.type === "lead");
     return send(S.filter((s) => s.member !== d.member && pref(s, "post")), {
       title: `${title(b)} 새 ${TYPES[d.type] ?? "글"}`,
-      body: `${nm(d.member)}: ${cut(d.text)}`,
+      body: hide ? `${nm(d.member)} 님이 ${TYPES[d.type]}을 올렸어요. 내 글을 올리면 볼 수 있어요.` : `${nm(d.member)}: ${cut(d.text)}`,
       url: `#p-${id}`, tag: `p-${id}`,
     });
   }
@@ -111,7 +119,7 @@ async function onDoc(ev: any) {
     if (d.presenter && (op === "INSERT" || old?.presenter !== d.presenter)) {
       n += await send(S.filter((s) => s.member === d.presenter && pref(s, "book")), {
         title: "이번 발제자로 지정됐어요",
-        body: `${title(d)} 발제글은 모임 전날 밤 12시까지 올려 주세요.`,
+        body: `${title(d)} 발제글은 ${dueTxt(d)}까지 올려 주세요.`,
         url: `#b-${id}`, tag: `lead-${id}`,
       });
     }
@@ -198,7 +206,7 @@ async function reminders() {
 
   for (const [bid, b] of Object.entries<any>(books)) {
     if (!/^\d{4}-\d\d-\d\d$/.test(b.date || "")) continue;
-    const pre = midnight(b.date), meet = midnight(b.date), essay = midnight(b.date, days + 1);
+    const pre = midnight(b.date, 1 - preDays(b)), meet = midnight(b.date), essay = midnight(b.date, days + 1);
     // 모임 날 아침 9시: 모두에게
     if (now >= meet + 9 * HOUR && now < meet + 13 * HOUR && await once(`meet:${bid}:${b.date}`)) {
       n += await send(S, { title: "오늘 모임 날이에요", body: `${title(b)} 같이 이야기해요.`, url: `#b-${bid}`, tag: `meet-${bid}` });
@@ -214,7 +222,7 @@ async function reminders() {
           if (now >= pre - h * HOUR && now < pre - lo * HOUR && await once(`${need}:${bid}:${mid}:${h}:${b.date}`)) {
             n += await send(to(mid), {
               title: `${isP ? "발제글" : "사전글"} 마감까지 ${label}`,
-              body: `${title(b)} ${isP ? "발제글" : "사전글"}은 ${fmt(b.date)} 모임 전날 밤 12시까지예요.`,
+              body: `${title(b)} ${isP ? "발제글" : "사전글"}은 ${dueTxt(b)}까지예요.`,
               url: `#b-${bid}`, tag: `${need}-${bid}`,
             });
           }
