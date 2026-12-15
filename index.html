@@ -38,7 +38,7 @@ window.BC_CONFIG = { supabaseUrl: "https://lkznznqitazfecoevpbh.supabase.co", su
 /* VOICE everyday: a students' own reading room, warm and a little cheeky
    IDEA a cloth-bound book on a desk with index-flagged paper slips drifting around it like clouds
    PICTURE the chosen book's cover at the centre of a lamp-lit stage, members' slips floating around it
-   COLOUR book-cloth ground anyone can repaint (cobalt by default), white paper, highlighter yellow for the worst member
+   COLOUR book-cloth ground anyone can repaint (cobalt by default), white paper, highlighter yellow for the top member
    TYPE a title face anyone can switch (Gowun Batang by default) + IBM Plex Sans KR for everything else
    LAYOUT laptop: shelf strip, stage left + ranking and attendance column right; phone: shelf, stage, then cards */
 :root{color-scheme:light dark;--g:light-dark(#2944c4,#0b1440);--g2:light-dark(#4562e0,#1b2a6e);--on:light-dark(#fff,#e8ecff);--p:light-dark(#fff,#172052);--ink:light-dark(#141a35,#eef0ff);--mu:light-dark(#5a6286,#a5add6);--ln:light-dark(#e2e5f2,#2d376b);--btn:light-dark(#233aa7,#586dd5);--hl:#ffd23f;--red:light-dark(#d93a27,#ff7a6a);--tf:"Gowun Batang","Nanum Myeongjo",serif;--ts:1;--fa:1;--fs:1}
@@ -289,11 +289,14 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
   .rk .n{font-weight:600;font-variant-numeric:tabular-nums;color:var(--mu)}
   .rk .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rk .bar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden}
-  .rk .bar i{display:block;height:100%;background:var(--red);border-radius:4px}
+  .rk .bar i{display:block;height:100%;background:var(--btn);border-radius:4px}
   .rk .s{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-  .rk.worst{background:var(--hl);color:#1a1a1a}
-  .rk.worst .n{color:#1a1a1a}
-  .rk.worst .bar{background:rgba(0,0,0,.15)}
+  .rk.best{background:var(--hl);color:#1a1a1a}
+  .rk.best .n{color:#1a1a1a}
+  .rk.best .bar{background:rgba(0,0,0,.15)}
+  .rk.best .bar i{background:#1a1a1a}
+  .pts{margin:2px 0 8px 34px;padding:0;list-style:none;font-size:13px;color:var(--mu);display:grid;gap:3px}
+  .pts b{color:var(--ink);font-weight:600}
   .stamp{font-size:13px;font-weight:600;background:#1a1a1a;color:var(--hl);padding:0 6px;border-radius:3px;margin-left:6px}
   .ded{margin:2px 0 8px 34px;padding:0;list-style:none;font-size:13px;color:var(--mu);display:grid;gap:2px}
   .rules{font-size:13px;color:var(--mu);margin-top:10px;border-top:1px solid var(--ln);padding-top:6px}
@@ -314,7 +317,7 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
   .legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 0;font-size:13px;color:var(--mu)}
   </style>
   <aside class="side">
-    <section class="card rank" id="rank" aria-live="polite"><h2>최악의 멤버 순위</h2><p class="sub">불러오는 중…</p></section>
+    <section class="card rank" id="rank" aria-live="polite"><h2>최고의 멤버 순위</h2><p class="sub">불러오는 중…</p></section>
     <section class="card att" id="att"><h2>출석부</h2><p class="sub">불러오는 중…</p></section>
     <section class="card cands" id="candCard"><h2>다음에 읽을 책 후보</h2><p class="sub">불러오는 중…</p></section>
   </aside>
@@ -417,7 +420,7 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
 .rx button[aria-pressed=true]{border-color:var(--btn);background:color-mix(in srgb,var(--btn) 13%,var(--p));font-weight:600}
 .rx button b{margin-left:5px;font-variant-numeric:tabular-nums}
 .medal{font-size:13px;font-weight:600;background:light-dark(#e3f3ea,#163a2a);color:light-dark(#1b6a44,#86e0b2);padding:0 6px;border-radius:3px;margin-left:6px;white-space:nowrap}
-.rk.worst .medal{background:rgba(0,0,0,.12);color:#1a1a1a}
+.rk.best .medal{background:rgba(0,0,0,.12);color:#1a1a1a}
 /* 나의 서재 · 결산 */
 .top4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:4px}
 .top4 .mini{width:100%;height:auto;aspect-ratio:86/124}
@@ -486,22 +489,23 @@ const REACTS={like:'공감',q:'좋은 질문',no:'반박'};
 const COVER_URL=/^https:\/\/books\.google(usercontent)?\.com\/[^\s"'<>]+$/;
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const LEADT='<div><b>이야기할 질문</b></div><ol><li><br></li><li><br></li><li><br></li></ol><div><b>짧은 요약</b></div><div><br></div>';
-const SCK=['pre','lead','absent','essay','days','base'],WRK=['preDays','minChars'];
+const SCK=['pAtt','pPre','pLead','pEssay','pAfter','pFree','pCmt','pLate','days'],WRK=['preDays','minChars'];
 const pdTxt=n=>n>1?'모임 '+n+'일 전 밤 12시':'모임 전날 밤 12시';
 const TYPES={pre:['사전글','#ffd23f'],lead:['발제글','#ff7a66'],essay:['에세이','#ffa3d4'],after:['후기','#6cc2ff'],free:['질문','#cfd5ee']};
 const TORDER=['pre','lead','essay','after','free'];
 const PH={pre:'인상 깊었던 부분, 같이 이야기하고 싶은 질문을 적어 주세요.',lead:'모임에서 이야기할 질문 3개와 짧은 요약을 적어 주세요.',essay:'모임에 못 간 대신, 이 글에 대한 내 생각을 짧은 에세이로 남겨 주세요.',after:'모임에서 기억에 남은 이야기를 자유롭게 (안 써도 돼요).',free:'궁금한 점이나 같이 얘기하고 싶은 것.'};
 const COVERS=[['#e2472f','#fff'],['#15214f','#fff'],['#f3c22e','#1a1a1a'],['#2b7a74','#fff'],['#efe9de','#1a1a1a'],['#7b3a8e','#fff']];
-const DEF={pre:2,lead:3,absent:1,essay:3,days:3,base:100,preDays:1,minChars:0};
-const RL={pre:'사전글 미제출·늦음',lead:'발제글 미제출',absent:'결석',essay:'결석 후 에세이 미제출',days:'에세이 마감 (모임 후 며칠)',base:'시작 점수',preDays:'새 책의 사전글 마감 (모임 며칠 전 밤 12시)',minChars:'사전글·발제글 최소 글자 수 (0이면 없음)'};
+const DEF={pAtt:3,pPre:2,pLead:3,pEssay:2,pAfter:1,pFree:1,pCmt:0,pLate:1,days:3,preDays:1,minChars:0};
+const RL={pAtt:'출석',pPre:'사전글 (마감 안에)',pLead:'발제글 (마감 안에)',pEssay:'결석했을 때 에세이',pAfter:'후기 (책마다 1개)',pFree:'질문 (책마다 2개까지)',pCmt:'댓글 (책마다 5개까지, 0이면 없음)',pLate:'마감 지나서 낸 사전글·발제글·에세이',days:'에세이 마감 (모임 후 며칠)',preDays:'새 책의 사전글 마감 (모임 며칠 전 밤 12시)',minChars:'사전글·발제글 최소 글자 수 (0이면 없음)'};
 const BGS=[['코발트','#2944c4'],['노을','#e2583a'],['밤하늘','#151b3d'],['민트','#1d9c84'],['복숭아','#ffb199'],['숲','#25603f'],['레몬','#ffd84a'],['먹색','#232327']];
 const FONTS={serif:['명조','"Gowun Batang","Nanum Myeongjo",serif',1],pen:['손글씨','"Nanum Pen Script",cursive',1.35],round:['동글','"Jua",sans-serif',1],bold:['굵게','"Black Han Sans",sans-serif',1]};
 const SLIPS={paper:'종이 쪽지',postit:'포스트잇',bubble:'말풍선',polaroid:'폴라로이드'};
 const FLOATS={still:['멈춤',0,1],calm:['잔잔',.5,1.7],float:['둥실',1,1],party:['신나게',2.4,.45]};
 const DECOS={none:'없음',snow:'눈',stars:'별',petals:'꽃잎',bubbles:'비눗방울'};
-const TDEF={name:'우리 독서모임',motto:'',bg:'#2944c4',font:'serif',slip:'paper',float:'float',deco:'none',worstTitle:'최악의 멤버 순위',worstTag:'꼴찌'};
+const TDEF={name:'우리 독서모임',motto:'',bg:'#2944c4',font:'serif',slip:'paper',float:'float',deco:'none',worstTitle:'최고의 멤버 순위',worstTag:'독서왕'};
 const MOTTOS=['이번 주도 끝까지 읽고 오기!','책 펴는 사람이 이긴다','밑줄 하나씩 들고 와요','읽고 와서 실컷 수다 떨기','한 장이라도 읽고 오면 성공'];
-const TAGS=['꼴찌','독서 빌런','책 도망자','벌점왕','잠수왕'];
+const TAGS=['독서왕','책벌레','밑줄왕','완독왕','이달의 독자'];
+const OLDT=new Set(['최악의 멤버 순위']),OLDG=new Set(['꼴찌','독서 빌런','책 도망자','벌점왕','잠수왕']);
 const NPREF={book:['새 책 · 발제자 지정',true],post:['새 글',true],comment:['내 글 · 댓글 단 글의 새 댓글',true],due:['마감 하루 전 · 3시간 전, 모임 날 아침',true],notice:['매니저 공지',true],theme:['꾸미기 소식',false]};
 const CFG=window.BC_CONFIG||{};
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -509,7 +513,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const hosted=()=>window.top===window&&(location.protocol==='https:'||location.hostname==='localhost');
 const b64u=x=>{const b=atob((x+'='.repeat((4-x.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const cutTxt=(t,n)=>{t=String(t).replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
-const APP_VER='2026.12.15-1';
+const APP_VER='2026.12.15-2';
 const DAY=864e5,WD='일월화수목금토';
 const IMG=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const pad=n=>String(n).padStart(2,'0');
@@ -542,7 +546,7 @@ const rulesOf=()=>{const c=conf(),o={};for(const k in DEF)o[k]=c[k];o.lock=c.loc
 const theme=()=>{if(ui.preview)return ui.preview;const t=S.theme.main||{},s=S.settings.main||{},o={...TDEF};const str=(v,n)=>typeof v==='string'&&v.trim()?v.trim().slice(0,n):'';
   o.name=str(t.name,30)||str(s.name,30)||TDEF.name;o.motto=str(t.motto,60);if(/^#[0-9a-fA-F]{6}$/.test(t.bg||''))o.bg=t.bg.toLowerCase();
   if(has(FONTS,t.font))o.font=t.font;if(has(SLIPS,t.slip))o.slip=t.slip;if(has(FLOATS,t.float))o.float=t.float;if(has(DECOS,t.deco))o.deco=t.deco;
-  o.worstTitle=str(t.worstTitle,20)||TDEF.worstTitle;o.worstTag=str(t.worstTag,8)||TDEF.worstTag;o.by=String(t.by||'');o.at=+t.at||0;return o};
+  o.worstTitle=str(t.worstTitle,20)||TDEF.worstTitle;o.worstTag=str(t.worstTag,8)||TDEF.worstTag;if(OLDT.has(o.worstTitle))o.worstTitle=TDEF.worstTitle;if(OLDG.has(o.worstTag))o.worstTag=TDEF.worstTag;o.by=String(t.by||'');o.at=+t.at||0;return o};
 const members=()=>Object.entries(S.members).map(([id,m])=>({id,name:String(m.name||'이름 없음'),joined:isDate(m.joined)?m.joined:'',created:+m.created||0})).sort((a,b)=>a.created-b.created);
 const mName=id=>{const m=S.members[id];return m?String(m.name||'이름 없음'):'나간 멤버'};
 const authOn=()=>mode==='supa';
@@ -589,20 +593,24 @@ function status(b,mid){
   return {pre,lead,att,essay,isP,met:now>=du.meet,man:{pre:!!O('pre'),lead:!!O('lead'),essay:!!O('essay')}};
 }
 function scores(){
-  const r=conf(),now=Date.now(),bs=books().filter(b=>b.date&&now>=dues(b).pre);
+  const r=conf(),bs=books().filter(b=>b.date).slice().reverse();
   return members().map(m=>{
-    const ded=[];
+    const got=[];
     for(const b of bs){
       if(m.joined&&b.date<m.joined)continue;
-      const s=status(b,m.id),t=bt(b),bad=v=>v==='miss'||v==='late';
-      if(s.isP){if(bad(s.lead))ded.push([t+' 발제글 미제출',r.lead])}
-      else if(bad(s.pre))ded.push([t+(s.pre==='late'?' 사전글 늦음':' 사전글 미제출'),r.pre]);
-      if(s.met&&s.att==='out')ded.push([t+' 결석',r.absent]);
-      if(s.att==='out'&&bad(s.essay))ded.push([t+' 에세이 미제출',r.essay]);
+      const s=status(b,m.id),it=[],mine=PS.filter(p=>p.book===b.id&&p.member===m.id),n=t=>mine.filter(p=>p.type===t).length;
+      if(s.att==='in')it.push(['출석',r.pAtt]);
+      if(s.isP){if(s.lead==='ok')it.push(['발제글',r.pLead]);else if(s.lead==='late')it.push(['발제글 늦음',r.pLate])}
+      else if(s.pre==='ok')it.push(['사전글',r.pPre]);else if(s.pre==='late')it.push(['사전글 늦음',r.pLate]);
+      if(s.att==='out'){if(s.essay==='ok')it.push(['에세이',r.pEssay]);else if(s.essay==='late')it.push(['에세이 늦음',r.pLate])}
+      if(n('after'))it.push(['후기',r.pAfter]);
+      const fq=Math.min(2,n('free'));if(fq)it.push(['질문'+(fq>1?' '+fq:''),r.pFree*fq]);
+      const nc=Math.min(5,PS.filter(p=>p.book===b.id).reduce((a,p)=>a+(CM[p.id]||[]).filter(c=>c.member===m.id).length,0));
+      if(nc&&r.pCmt)it.push(['댓글'+(nc>1?' '+nc:''),r.pCmt*nc]);
+      const pts=it.filter(x=>x[1]>0);if(pts.length)got.push([bt(b),pts,pts.reduce((a,x)=>a+x[1],0)]);
     }
-    const lost=ded.reduce((a,d)=>a+d[1],0);
-    return {...m,ded,lost,score:r.base-lost};
-  }).sort((a,b)=>a.score-b.score||a.name.localeCompare(b.name,'ko'));
+    return {...m,got,score:got.reduce((a,g)=>a+g[2],0)};
+  }).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'ko'));
 }
 
 /* ---------- 꾸미기 적용 ---------- */
@@ -716,8 +724,9 @@ function drawFolder(){
 function drawRank(){
   const el=$('#rank'),sc=scores(),r=conf(),t=theme();
   if(!sc.length){el.innerHTML=`<h2>${esc(t.worstTitle)}</h2><p class="sub">멤버가 생기면 여기서 순위가 매겨져요.</p>`;return}
-  const max=Math.max(1,...sc.map(s=>s.lost)),A=awards().A;
-  el.innerHTML=`<h2>${esc(t.worstTitle)}</h2><p class="sub">${esc(r.base)}점에서 시작해 빠뜨릴 때마다 깎여요. 이름을 누르면 이유가 보여요.</p><ol>${sc.map((s,i)=>{const w=i===0&&s.lost>0;return `<li><button class="rk${w?' worst':''}" data-rk="${esc(s.id)}" aria-expanded="${ui.rk===s.id}"><span class="n">${i+1}</span><span class="nm">${esc(s.name)}${w?`<span class="stamp">${esc(t.worstTag)}</span>`:''}${(A[s.id]||[]).slice(0,1).map(l=>`<span class="medal">${l}</span>`).join('')}</span><span class="bar"><i style="width:${Math.round(s.lost/max*100)}%"></i></span><span class="s">${esc(s.score)}</span></button>${ui.rk===s.id?`<ul class="ded">${s.ded.length?s.ded.map(d=>`<li>${esc(d[0])} −${esc(d[1])}</li>`).join(''):'<li>아직 깎인 점수가 없어요.</li>'}<li><button class="xs" data-prof="${esc(s.id)}" style="margin:0;padding-left:0">${esc(s.name)}의 서재 보기</button></li></ul>`:''}</li>`}).join('')}</ol><details class="rules"${ui.rules?' open':''}><summary>감점 규칙 · 좋은 칭호</summary><p>사전글 미제출·늦음 −${esc(r.pre)} · 발제글 미제출 −${esc(r.lead)} · 결석 −${esc(r.absent)} · 결석 후 에세이 미제출 −${esc(r.essay)}</p><p>사전글·발제글 마감은 책마다 정해요(새 책 기본: ${pdTxt(r.preDays)}). 에세이는 결석한 사람만 모임 ${esc(r.days)}일 뒤까지 써요. 출석했다면 안 써도 되고, 발제자는 발제글이 사전글을 대신해요.${r.minChars?' 사전글·발제글은 '+esc(r.minChars)+'자 이상 써요.':''}</p><p>좋은 칭호: <b>개근</b> 결석 없이 출석 · <b>수다왕</b> 댓글 가장 많이 · <b>인기글</b> 댓글·반응을 가장 많이 받은 글</p></details><button class="ghost" id="wrapBtn" style="width:100%;margin-top:10px">방학 결산 보기</button>`;
+  const max=Math.max(1,...sc.map(s=>s.score)),A=awards().A,top=sc[0].score;
+  const rule=k=>r[k]?`${RL[k].split(' (')[0]} +${esc(r[k])}`:'';
+  el.innerHTML=`<h2>${esc(t.worstTitle)}</h2><p class="sub">출석하고 글을 쓸 때마다 점수가 쌓여요. 이름을 누르면 내역이 보여요.</p><ol>${sc.map((s,i)=>{const w=s.score>0&&s.score===top;return `<li><button class="rk${w?' best':''}" data-rk="${esc(s.id)}" aria-expanded="${ui.rk===s.id}"><span class="n">${i+1}</span><span class="nm">${esc(s.name)}${w?`<span class="stamp">${esc(t.worstTag)}</span>`:(A[s.id]||[]).slice(0,1).map(l=>`<span class="medal">${l}</span>`).join('')}</span><span class="bar"><i style="width:${Math.round(s.score/max*100)}%"></i></span><span class="s">${esc(s.score)}</span></button>${ui.rk===s.id?`<ul class="pts">${s.got.length?s.got.map(g=>`<li><b>${esc(g[0])}</b> ${g[1].map(x=>esc(x[0])+' +'+esc(x[1])).join(' · ')}</li>`).join(''):'<li>아직 받은 점수가 없어요.</li>'}<li><button class="xs" data-prof="${esc(s.id)}" style="margin:0;padding-left:0">${esc(s.name)}의 서재 보기</button></li></ul>`:''}</li>`}).join('')}</ol><details class="rules"${ui.rules?' open':''}><summary>점수 규칙 · 좋은 칭호</summary><p>${['pAtt','pPre','pLead','pEssay','pAfter','pFree','pCmt'].map(rule).filter(Boolean).join(' · ')}${r.pLate?` · 마감 지나서 내면 +${esc(r.pLate)}`:''}</p><p>발제자는 발제글이 사전글을 대신해요. 에세이는 결석한 주에만 모임 ${esc(r.days)}일 뒤까지 써요. 사전글·발제글 마감은 책마다 정해요(새 책 기본: ${pdTxt(r.preDays)}).${r.minChars?' 사전글·발제글은 '+esc(r.minChars)+'자 이상 써요.':''} 점수는 매니저가 바꿀 수 있어요.</p><p>좋은 칭호: <b>개근</b> 결석 없이 출석 · <b>수다왕</b> 댓글 가장 많이 · <b>인기글</b> 댓글·반응을 가장 많이 받은 글</p></details><button class="ghost" id="wrapBtn" style="width:100%;margin-top:10px">방학 결산 보기</button>`;
 }
 function drawAtt(){
   const el=$('#att'),b=BK[ui.book],ms=members(),mg=isMgr();
@@ -906,7 +915,7 @@ function openSetup(){
 function openSettings(){
   if(!isMgr()){openLogin();return}
   const r=conf(),ms=members(),pinOK=!demo&&!authOn()&&!(mode==='claude'&&ownerFlag!==null),ro=authOn()&&!demo;
-  showOv(`<h2>매니저 설정</h2><span class="lb">멤버 ${ms.length}명</span><ul class="mlist">${ms.map(m=>`<li><span style="flex:1">${esc(m.name)} <span class="pt" data-rb="${esc(m.id)}"></span></span>${ro?`<button class="xs" data-reset="${esc(m.id)}">PIN 초기화</button><button class="xs" data-role="${esc(m.id)}" hidden></button>`:''}${m.id===me()?'':`<button class="xs danger" data-mdel="${esc(m.id)}">빼기</button>`}</li>`).join('')||'<li style="color:var(--mu)">아직 멤버가 없어요.</li>'}</ul><div class="row" style="margin-top:8px"><input type="text" id="sNew" maxlength="12" placeholder="새 멤버 이름" aria-label="새 멤버 이름"><button class="ghost" id="sAdd">추가</button></div><span class="lb">감점 규칙</span><div class="grid2">${SCK.map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="0" max="${k==='base'?1000:30}" value="${esc(r[k])}"></div>`).join('')}</div><span class="lb">글 규칙</span><div class="grid2">${WRK.map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="${k==='preDays'?1:0}" max="${k==='minChars'?3000:7}" value="${esc(r[k])}"></div>`).join('')}</div><label class="sw2" style="margin-top:6px"><span>먼저 내 사전글을 올려야 다른 사람 사전글·발제글이 보이게 하기<br><small style="color:var(--mu);font-size:13px">발제자는 언제나 볼 수 있고, 모임 날이 지나면 모두에게 공개돼요</small></span><input type="checkbox" id="rLock"${r.lock?' checked':''}></label>${pinOK?`<span class="lb">매니저 PIN</span><div class="row"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="새 PIN (바꿀 때만)" aria-label="새 매니저 PIN"><button class="ghost" id="lockMe">이 기기 잠그기</button></div>`:''}${ro?`<span class="lb">구글 드라이브 자동 저장</span><p class="sub" id="drvSt">확인 중…</p><div class="row" style="margin-top:6px"><input type="text" id="drvUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="구글 드라이브 연결 주소" autocomplete="off"><button class="ghost" id="drvGo">연결</button></div>`:''}<p class="sub" style="margin-top:14px">앱 버전 ${APP_VER} · 저장 위치: ${esc(store?store.label:'')}${demo?' · 지금은 예시 화면이라 저장되지 않고 PIN도 없어요. 진짜 매니저 PIN은 우리 모임 시작하기에서 만들어요.':''}</p><div class="acts"><button class="ghost" data-close>닫기</button><button class="pri" id="sGo">저장</button></div>`);
+  showOv(`<h2>매니저 설정</h2><span class="lb">멤버 ${ms.length}명</span><ul class="mlist">${ms.map(m=>`<li><span style="flex:1">${esc(m.name)} <span class="pt" data-rb="${esc(m.id)}"></span></span>${ro?`<button class="xs" data-reset="${esc(m.id)}">PIN 초기화</button><button class="xs" data-role="${esc(m.id)}" hidden></button>`:''}${m.id===me()?'':`<button class="xs danger" data-mdel="${esc(m.id)}">빼기</button>`}</li>`).join('')||'<li style="color:var(--mu)">아직 멤버가 없어요.</li>'}</ul><div class="row" style="margin-top:8px"><input type="text" id="sNew" maxlength="12" placeholder="새 멤버 이름" aria-label="새 멤버 이름"><button class="ghost" id="sAdd">추가</button></div><span class="lb">점수 규칙 (받는 점수)</span><div class="grid2">${SCK.map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="0" max="30" value="${esc(r[k])}"></div>`).join('')}</div><span class="lb">글 규칙</span><div class="grid2">${WRK.map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="${k==='preDays'?1:0}" max="${k==='minChars'?3000:7}" value="${esc(r[k])}"></div>`).join('')}</div><label class="sw2" style="margin-top:6px"><span>먼저 내 사전글을 올려야 다른 사람 사전글·발제글이 보이게 하기<br><small style="color:var(--mu);font-size:13px">발제자는 언제나 볼 수 있고, 모임 날이 지나면 모두에게 공개돼요</small></span><input type="checkbox" id="rLock"${r.lock?' checked':''}></label>${pinOK?`<span class="lb">매니저 PIN</span><div class="row"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="새 PIN (바꿀 때만)" aria-label="새 매니저 PIN"><button class="ghost" id="lockMe">이 기기 잠그기</button></div>`:''}${ro?`<span class="lb">구글 드라이브 자동 저장</span><p class="sub" id="drvSt">확인 중…</p><div class="row" style="margin-top:6px"><input type="text" id="drvUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="구글 드라이브 연결 주소" autocomplete="off"><button class="ghost" id="drvGo">연결</button></div>`:''}<p class="sub" style="margin-top:14px">앱 버전 ${APP_VER} · 저장 위치: ${esc(store?store.label:'')}${demo?' · 지금은 예시 화면이라 저장되지 않고 PIN도 없어요. 진짜 매니저 PIN은 우리 모임 시작하기에서 만들어요.':''}</p><div class="acts"><button class="ghost" data-close>닫기</button><button class="pri" id="sGo">저장</button></div>`);
   if(ro)store.rpc('bc_roster',{p_token:SES.token}).then(rs=>{rs=rs||{};$$('[data-rb]').forEach(x=>{const a=rs[x.dataset.rb];x.textContent=a&&a.role==='manager'?'매니저':'';if(!a||!a.pin)x.textContent+=(x.textContent?' · ':'')+'PIN 없음'});$$('[data-role]').forEach(x=>{const a=rs[x.dataset.role];x.dataset.to=a&&a.role==='manager'?'member':'manager';x.textContent=x.dataset.to==='manager'?'매니저로':'멤버로';x.hidden=false})}).catch(()=>{});
   $$('[data-reset]').forEach(x=>x.onclick=()=>ask(mName(x.dataset.reset)+' 님의 PIN을 초기화할까요? 다음 로그인 때 새 PIN을 정하게 돼요.',async()=>{try{const r=await store.rpc('bc_admin',{p_token:SES.token,p_action:'reset_pin',p_member:x.dataset.reset});toast(r&&r.error?r.error:'PIN을 초기화했어요')}catch(e){toast('초기화하지 못했어요')}setTimeout(openSettings,0)},'초기화'));
   $$('[data-role]').forEach(x=>x.onclick=async()=>{try{const r=await store.rpc('bc_admin',{p_token:SES.token,p_action:x.dataset.to,p_member:x.dataset.role});toast(r&&r.error?r.error:(x.dataset.to==='manager'?'매니저로 지정했어요':'멤버로 바꿨어요'))}catch(e){toast('바꾸지 못했어요')}openSettings()});
@@ -925,7 +934,7 @@ function openTheme(){
   if(!guard())return;
   const base=theme(),d={...base};ui.preview=d;
   const row=(key,M,lab)=>`<span class="lb">${lab}</span><div class="tchips">${Object.entries(M).map(([k,v])=>`<button class="tc" data-tk="${key}" data-tv="${k}" aria-pressed="false"${key==='font'?` style="font-family:${v[1].replace(/"/g,"'")};font-size:${16*v[2]}px"`:''}>${Array.isArray(v)?v[0]:v}</button>`).join('')}</div>`;
-  showOv(`<h2>서재 꾸미기</h2><p class="sub">누구나 바꿀 수 있어요. 적용하면 모든 멤버 화면이 같이 바뀌어요.</p><label class="lb" for="tName">모임 이름</label><input type="text" id="tName" maxlength="30"><label class="lb" for="tMotto">한 줄 구호</label><input type="text" id="tMotto" maxlength="60" placeholder="예: 이번 주도 끝까지 읽고 오기!"><span class="lb">배경색</span><div class="swatches">${BGS.map(([n,c])=>`<button class="sw" data-bg="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="false"></button>`).join('')}<label class="ghost up">직접 고르기<input type="color" id="tColor" class="sr"></label></div>${row('font',FONTS,'제목 글꼴')}${row('slip',SLIPS,'쪽지 모양')}${row('float',FLOATS,'둥둥 정도')}${row('deco',DECOS,'날씨')}<div class="grid2"><div><label class="lb" for="tWT">순위 이름</label><input type="text" id="tWT" maxlength="20"></div><div><label class="lb" for="tTag">꼴찌 칭호</label><input type="text" id="tTag" maxlength="8"></div></div><p class="sub" id="tCt"></p><p class="sub" style="margin-top:14px" id="tBy"></p><div class="acts"><button class="ghost" id="tRand" style="margin-right:auto">아무거나!</button><button class="ghost" data-close>취소</button><button class="pri" id="tGo">적용하기</button></div>`,()=>{ui.preview=null;render()},'dock');
+  showOv(`<h2>서재 꾸미기</h2><p class="sub">누구나 바꿀 수 있어요. 적용하면 모든 멤버 화면이 같이 바뀌어요.</p><label class="lb" for="tName">모임 이름</label><input type="text" id="tName" maxlength="30"><label class="lb" for="tMotto">한 줄 구호</label><input type="text" id="tMotto" maxlength="60" placeholder="예: 이번 주도 끝까지 읽고 오기!"><span class="lb">배경색</span><div class="swatches">${BGS.map(([n,c])=>`<button class="sw" data-bg="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="false"></button>`).join('')}<label class="ghost up">직접 고르기<input type="color" id="tColor" class="sr"></label></div>${row('font',FONTS,'제목 글꼴')}${row('slip',SLIPS,'쪽지 모양')}${row('float',FLOATS,'둥둥 정도')}${row('deco',DECOS,'날씨')}<div class="grid2"><div><label class="lb" for="tWT">순위 이름</label><input type="text" id="tWT" maxlength="20"></div><div><label class="lb" for="tTag">1등 칭호</label><input type="text" id="tTag" maxlength="8"></div></div><p class="sub" id="tCt"></p><p class="sub" style="margin-top:14px" id="tBy"></p><div class="acts"><button class="ghost" id="tRand" style="margin-right:auto">아무거나!</button><button class="ghost" data-close>취소</button><button class="pri" id="tGo">적용하기</button></div>`,()=>{ui.preview=null;render()},'dock');
   const sync=()=>{$$('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.bg===d.bg));$$('[data-tk]').forEach(x=>x.setAttribute('aria-pressed',d[x.dataset.tk]===x.dataset.tv));$('#tColor').value=d.bg;const rd=readable(d.bg);$('#tCt').textContent=rd.adj?'이 색은 글씨가 잘 안 보여서 배경을 살짝 어둡게 맞춰 보여 줘요.':'글씨 대비 '+rd.ratio.toFixed(1)+':1 · 잘 읽혀요';render()};
   $('#tName').value=d.name;$('#tMotto').value=d.motto;$('#tWT').value=d.worstTitle;$('#tTag').value=d.worstTag;
   const txt=(id,k,def)=>{$(id).oninput=e=>{d[k]=e.target.value.trim()||def;render()}};
@@ -1275,9 +1284,9 @@ function openProfile(mid){
   const mm=members().find(x=>x.id===mid),mine=mid===me(),ps=PS.filter(p=>p.member===mid),cs=Object.values(CM).flat().filter(c=>c.member===mid);
   const got=ps.reduce((a,p)=>a+rxCount(p.id)+(CM[p.id]||[]).filter(c=>c.member!==mid).length,0);
   const att=books().filter(b=>(S.att[b.id+'_'+mid]||{}).status==='in').length,chars=ps.reduce((a,p)=>a+p.text.length,0);
-  const days=mm.joined?Math.max(1,Math.round((Date.now()-parseD(mm.joined))/DAY)):0,A=awards().A;
+  const days=mm.joined?Math.max(1,Math.round((Date.now()-parseD(mm.joined))/DAY)):0,A=awards().A,sc=scores(),ri=sc.findIndex(x=>x.id===mid);
   const slot=t=>{if(!t)return `<div><span class="mini no">비어 있음</span></div>`;const b=Object.values(BK).find(x=>x.title===t)||{title:t,author:'',kind:'book',color:Math.floor(hash(t)*COVERS.length),cover:''};return `<div><span class="mini">${coverIn(b,false)}</span><span class="t">${esc(t)}</span></div>`};
-  showOv(`<h2>${esc(mm.name)}의 서재</h2><p class="sub">${days?'함께한 지 '+days+'일':''}${(A[mid]||[]).map(l=>`<span class="medal">${l}</span>`).join('')}</p><div class="kv"><div><b>${ps.length}</b><span>쓴 글</span></div><div><b>${chars.toLocaleString()}</b><span>쓴 글자</span></div><div><b>${cs.length}</b><span>단 댓글</span></div><div><b>${att}</b><span>출석</span></div><div><b>${got}</b><span>받은 반응·댓글</span></div></div><span class="lb">인생 책 네 권</span><div class="top4" id="t4">${top4Of(mid).map(slot).join('')}</div>${mine?'<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="ghost" id="t4Ed">인생 책 고르기</button></div>':''}${mine?'<span class="lb">임시저장한 글</span><p class="sub" id="prDr">불러오는 중…</p>':''}<span class="lb">${mine?'내가':esc(mm.name)+' 님이'} 쓴 글 ${ps.length}</span><ul class="plist">${ps.slice(0,40).map(p=>{const b=BK[p.book],L=locked(p);return `<li><button data-rp="${esc(p.id)}"><span><span class="tag" style="background:${TYPES[p.type][1]}">${TYPES[p.type][0]}</span> ${esc(b?bt(b):'')}</span><span>${L?'잠긴 글 · 내 사전글을 올리면 열려요':esc(cutTxt(p.text,60))}</span><small>${esc(fmtT(p.created))}${rxCount(p.id)?' · 반응 '+rxCount(p.id):''}</small></button></li>`}).join('')||'<li class="sub">아직 쓴 글이 없어요.</li>'}</ul><div class="acts">${mine&&authOn()&&!demo?'<button class="ghost" id="prAcc" style="margin-right:auto">PIN 바꾸기 · 로그아웃</button>':''}${mine&&!authOn()?'<button class="ghost" id="prWho" style="margin-right:auto">다른 이름으로 보기</button>':''}<button class="ghost" id="prWrap">방학 결산</button><button class="ghost" data-close>닫기</button></div>`);
+  showOv(`<h2>${esc(mm.name)}의 서재</h2><p class="sub">${days?'함께한 지 '+days+'일':''}${(A[mid]||[]).map(l=>`<span class="medal">${l}</span>`).join('')}</p><div class="kv"><div><b>${ri>=0?sc[ri].score:0}</b><span>점 · ${ri+1}위</span></div><div><b>${ps.length}</b><span>쓴 글</span></div><div><b>${chars.toLocaleString()}</b><span>쓴 글자</span></div><div><b>${cs.length}</b><span>단 댓글</span></div><div><b>${att}</b><span>출석</span></div><div><b>${got}</b><span>받은 반응·댓글</span></div></div><span class="lb">인생 책 네 권</span><div class="top4" id="t4">${top4Of(mid).map(slot).join('')}</div>${mine?'<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="ghost" id="t4Ed">인생 책 고르기</button></div>':''}${mine?'<span class="lb">임시저장한 글</span><p class="sub" id="prDr">불러오는 중…</p>':''}<span class="lb">${mine?'내가':esc(mm.name)+' 님이'} 쓴 글 ${ps.length}</span><ul class="plist">${ps.slice(0,40).map(p=>{const b=BK[p.book],L=locked(p);return `<li><button data-rp="${esc(p.id)}"><span><span class="tag" style="background:${TYPES[p.type][1]}">${TYPES[p.type][0]}</span> ${esc(b?bt(b):'')}</span><span>${L?'잠긴 글 · 내 사전글을 올리면 열려요':esc(cutTxt(p.text,60))}</span><small>${esc(fmtT(p.created))}${rxCount(p.id)?' · 반응 '+rxCount(p.id):''}</small></button></li>`}).join('')||'<li class="sub">아직 쓴 글이 없어요.</li>'}</ul><div class="acts">${mine&&authOn()&&!demo?'<button class="ghost" id="prAcc" style="margin-right:auto">PIN 바꾸기 · 로그아웃</button>':''}${mine&&!authOn()?'<button class="ghost" id="prWho" style="margin-right:auto">다른 이름으로 보기</button>':''}<button class="ghost" id="prWrap">방학 결산</button><button class="ghost" data-close>닫기</button></div>`);
   $$('[data-rp]').forEach(x=>x.onclick=()=>{closeOv();openRead(x.dataset.rp)});
   $('#prWrap').onclick=()=>{closeOv();openWrap()};
   if($('#prAcc'))$('#prAcc').onclick=()=>{closeOv();openAccount()};
