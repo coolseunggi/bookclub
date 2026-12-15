@@ -29,7 +29,29 @@ async function script(c: Record<string, string>, body: Record<string, unknown>) 
     body: JSON.stringify({ secret: c.drive_secret, ...body }),
   });
   const t = await r.text();
-  try { return JSON.parse(t); } catch (_) { return { ok: false, error: `드라이브 응답을 읽지 못했어요 (HTTP ${r.status})` }; }
+  let j: any;
+  try { j = JSON.parse(t); } catch (_) { return { ok: false, error: `드라이브 응답을 읽지 못했어요 (HTTP ${r.status})` }; }
+  if (j?.folders) await saveFolders(j.folders).catch((e) => console.error("folders", e));
+  return j;
+}
+// 드라이브 폴더 주소를 bc_docs('drive','main')에 모아 둬요 (bc-notify와 같은 모양)
+async function saveFolders(f: any) {
+  if (!f || typeof f !== "object") return;
+  const cur = ((await sql`select data from public.bc_docs where col = 'drive' and id = 'main'`) as any[])[0]?.data || {};
+  const books: Record<string, any> = { ...(cur.books || {}) };
+  let root = typeof cur.root === "string" ? cur.root : "", n = 0;
+  for (const [k, url] of Object.entries(f)) {
+    if (typeof url !== "string" || !/^https:\/\/drive\.google\.com\//.test(url)) continue;
+    if (k === "root") { if (root !== url) { root = url; n++; } continue; }
+    const m = k.match(/^b_([A-Za-z0-9_-]+)(?:\/(posts|files))?$/);
+    if (!m) continue;
+    const e = books[m[1]] = { ...(books[m[1]] || {}) }, slot = m[2] || "folder";
+    if (e[slot] !== url) { e[slot] = url; n++; }
+  }
+  if (!n) return;
+  const data = { root, books, at: Date.now() };
+  await sql`insert into public.bc_docs (col, id, data, updated_at) values ('drive', 'main', ${sql.json(data)}, now())
+    on conflict (col, id) do update set data = excluded.data, updated_at = now()`;
 }
 function b64(buf: Uint8Array) {
   let s = "";
@@ -56,8 +78,9 @@ Deno.serve(async (req) => {
       if (!OK_EXT.test(name)) return json({ error: "PDF, 한글, 워드, 파워포인트, 엑셀, 이미지, 텍스트 파일만 올릴 수 있어요" }, 415);
       const bk = ((await sql`select data from public.bc_docs where col = 'books' and id = ${bid}`) as any[])[0]?.data;
       if (!bk) return json({ error: "책을 찾을 수 없어요" }, 404);
+      const seg = { key: `b_${bid}`, name: `${bk.date ? bk.date + " " : ""}${String(bk.title ?? "책").slice(0, 60)}`.trim() };
       const r = await script(c, {
-        op: "file", name: `[${String(bk.title ?? "책").slice(0, 40)}] ${name}`,
+        op: "file", name: `[${String(bk.title ?? "책").slice(0, 40)}] ${name}`, path: [seg, { key: "files", name: "원문·자료" }],
         mime: f.type || "application/octet-stream", data: b64(new Uint8Array(await f.arrayBuffer())),
       });
       if (!r?.ok || !r.id) {

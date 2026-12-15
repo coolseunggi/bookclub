@@ -83,6 +83,7 @@ button{cursor:pointer}
 .pill{border:1.5px solid color-mix(in srgb,var(--on) 45%,transparent);background:none;color:var(--on);border-radius:999px;padding:8px 14px;min-height:44px;font-size:14px}
 .pill:hover{background:color-mix(in srgb,var(--on) 12%,transparent)}
 .pill[hidden]{display:none}
+a.pill{display:inline-flex;align-items:center;text-decoration:none}
 .note{margin:0 max(4vw,16px) 10px;padding:10px 14px;border-radius:10px;background:var(--hl);color:#1a1a1a;font-size:14px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;box-shadow:0 0 0 2px rgba(0,0,0,.08)}
 .note[hidden]{display:none}
 .note span{flex:1 1 260px}
@@ -232,7 +233,7 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
     <section id="floatView" aria-label="구름 보기">
       <button class="shelfbtn" id="shelfBtn" aria-expanded="false" aria-controls="shelf"><span class="stackic" id="shelfIc" aria-hidden="true"></span><span id="shelfLbl">책장 펼치기</span></button>
       <nav class="shelf" id="shelf" aria-label="책 목록" hidden></nav>
-      <div class="bhead"><div><h2 id="bTitle"></h2><p id="bMeta"></p></div><div class="tools"><button class="pill" id="bFiles" hidden>원문·자료</button><button class="pill" id="bQuote" hidden>밑줄 카드</button><button class="pill" id="bEdit" hidden>책 정보 수정</button></div></div>
+      <div class="bhead"><div><h2 id="bTitle"></h2><p id="bMeta"></p></div><div class="tools"><button class="pill" id="bFiles" hidden>원문·자료</button><a class="pill" id="bDrive" target="_blank" rel="noopener" hidden>드라이브</a><button class="pill" id="bQuote" hidden>밑줄 카드</button><button class="pill" id="bEdit" hidden>책 정보 수정</button></div></div>
       <div class="chips" id="chips"></div>
       <div class="stage" id="stage" role="region" aria-label="표지와 떠다니는 글"></div>
     </section>
@@ -344,6 +345,14 @@ body[data-slip=polaroid] .slip .tx{font-family:var(--tf)}
 .cmts .h b{color:var(--ink)}
 .cmts p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .xs{border:0;background:none;color:var(--mu);font-size:13px;padding:2px 8px;margin-left:auto;min-height:32px}
+a.xs{display:inline-flex;align-items:center;margin-left:0;padding-left:0;color:var(--btn);text-decoration:underline;text-underline-offset:3px}
+.dbar .xs.go{color:var(--btn);font-weight:600}
+.drw{display:flex;gap:6px;align-items:stretch}
+.drw .fbtn{flex:1;text-align:left;font:inherit;background:none;cursor:pointer}
+.drw .dra{display:flex;flex-direction:column;gap:4px;justify-content:center}
+.drw .dra button{width:auto;display:block;text-align:center;white-space:nowrap;min-height:40px;padding:6px 14px;border-radius:10px;font-size:14px}
+.drw .dra .pri{background:var(--btn);color:#fff;border:0;font-weight:600}
+.drw .dra .danger{color:var(--red);border-color:var(--red)}
 .cform{display:flex;gap:8px;align-items:flex-end}
 .cform textarea{flex:1}
 .tchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
@@ -487,7 +496,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const has=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
-const COLS=['books','members','posts','comments','att','settings','theme','notices','cands','cvotes','reacts','files'];
+const COLS=['books','members','posts','comments','att','settings','theme','notices','cands','cvotes','reacts','files','drive'];
 const FILE_EXT=/\.(pdf|hwp|hwpx|doc|docx|ppt|pptx|xls|xlsx|txt|md|rtf|epub|jpg|jpeg|png|gif|webp|heic)$/i,FILE_MAX=10*1024*1024;
 const fsz=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
 const REACTS={like:'공감',q:'좋은 질문',no:'반박'};
@@ -518,7 +527,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const hosted=()=>window.top===window&&(location.protocol==='https:'||location.hostname==='localhost');
 const b64u=x=>{const b=atob((x+'='.repeat((4-x.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const cutTxt=(t,n)=>{t=String(t).replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
-const APP_VER='2026.12.15-5';
+const APP_VER='2026.12.15-6';
 const DAY=864e5,WD='일월화수목금토';
 const IMG=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const pad=n=>String(n).padStart(2,'0');
@@ -541,7 +550,7 @@ const lum=a=>{const c=a.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)
 const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="currentColor" opacity=".85"/></svg>';
 
 const R={};COLS.forEach(c=>R[c]={});
-let CD=[],VT={},RX={},FS=[];
+let CD=[],VT={},RX={},FS=[],DRV={root:'',books:{}};
 let SES=null,ready=false,NT=[],PM={},swReg=null,bip=null,demoSeen=0,D=null,S=R,demo=false,readOnly=false,store=null,mode='',demoMe='m1',demoRole='mgr',ownerFlag=null,tick=0,lastW=0,onClose=null,seenThemeAt=0,skyK='',BK={},PS=[],CM={};
 const ui={view:ls.get('bc-view')==='folder'?'folder':'float',book:null,filter:'all',fb:'all',ft:'all',q:'',rk:null,open:null,rules:false,preview:null,shelf:false};
 
@@ -564,6 +573,8 @@ function prep(){
   Object.entries(S.books).forEach(([id,b])=>{const pd=Math.round(+b.preDays);BK[id]={id,title:String(b.title||'제목 없음'),author:String(b.author||''),kind:b.kind==='essay'?'essay':'book',date:isDate(b.date)?b.date:'',presenter:String(b.presenter||''),color:Math.abs(b.color|0)%COVERS.length,cover:IMG.test(b.cover||'')||COVER_URL.test(b.cover||'')?b.cover:'',time:/^\d\d:\d\d$/.test(b.time||'')?b.time:'',place:String(b.place||'').slice(0,40),preDays:pd>=1&&pd<=7?pd:1,created:+b.created||0}});
   CD=Object.entries(S.cands).map(([id,c])=>({id,title:String(c.title||'').slice(0,60),author:String(c.author||'').slice(0,40),kind:c.kind==='essay'?'essay':'book',reason:String(c.reason||'').slice(0,200),by:String(c.by||''),picked:typeof c.picked==='string'?c.picked:'',created:+c.created||0})).filter(c=>c.title);
   VT={};Object.values(S.cvotes).forEach(v=>{const c=String(v&&v.cand||''),m=String(v&&v.member||'');if(c&&m)(VT[c]=VT[c]||new Set()).add(m)});
+  {const g=u=>typeof u==='string'&&/^https:\/\/drive\.google\.com\//.test(u)?u:'',d=(S.drive&&S.drive.main)||{},bs={};
+    Object.entries(d.books&&typeof d.books==='object'?d.books:{}).forEach(([k,v])=>{if(v&&typeof v==='object')bs[k]={folder:g(v.folder),posts:g(v.posts),files:g(v.files)}});DRV={root:g(d.root),books:bs}}
   FS=Object.entries(S.files).map(([id,f])=>({id,book:String(f.book||''),member:String(f.member||''),name:String(f.name||'자료').slice(0,120),size:+f.size||0,url:/^https:\/\/(drive|docs)\.google\.com\//.test(f.url||'')?f.url:'',created:+f.created||0})).sort((a,b)=>b.created-a.created);
   RX={};Object.values(S.reacts).forEach(r=>{const p=String(r&&r.post||''),k=String(r&&r.kind||''),m=String(r&&r.member||'');if(p&&m&&has(REACTS,k)){const o=RX[p]=RX[p]||{};(o[k]=o[k]||new Set()).add(m)}});
   PS=Object.entries(S.posts).map(([id,p])=>({id,book:String(p.book||''),member:String(p.member||''),type:has(TYPES,p.type)?p.type:'free',text:String(p.text??''),html:typeof p.html==='string'?p.html.slice(0,120000):'',created:+p.created||0,edited:+p.edited||0})).sort((a,b)=>b.created-a.created);
@@ -688,7 +699,7 @@ const cmHtml=c=>`<b>${esc(mName(c.member))}</b>${esc(c.text)}`;
 function drawStage(){
   const st=$('#stage'),b=BK[ui.book],W=st.clientWidth,mg=isMgr();
   if(!W)return;lastW=W;
-  $('#bEdit').hidden=!(b&&mg);$('#bQuote').hidden=!b;{const fb=$('#bFiles'),fn=b?FS.filter(f=>f.book===b.id).length:0;fb.hidden=!b;fb.textContent='원문·자료'+(fn?' '+fn:'')}
+  $('#bEdit').hidden=!(b&&mg);$('#bQuote').hidden=!b;{const fb=$('#bFiles'),fn=b?FS.filter(f=>f.book===b.id).length:0;fb.hidden=!b;fb.textContent='원문·자료'+(fn?' '+fn:'');const dv=$('#bDrive'),du=b?drvUrl(b.id):'';dv.hidden=!du;if(du){dv.href=du;dv.title=(DRV.books[b.id]&&DRV.books[b.id].folder?'이 책':'둥둥 서재')+' 구글 드라이브 폴더 열기'}}
   if(!b){
     $('#bTitle').textContent='아직 책이 없어요';$('#bMeta').textContent='책이나 에세이를 올리면 표지가 놓이고, 멤버들 글이 그 주변을 구름처럼 떠다녀요.';$('#chips').innerHTML='';
     st.style.height='420px';st.innerHTML=`<div class="empty"><div><p class="serif" style="font-size:24px">${mg?'첫 책을 올려 볼까요?':'매니저가 첫 책을 올리면 여기 표지가 놓여요.'}</p>${mg?'<button class="pri" id="addBook2">책 추가</button>':''}</div></div>`;return;
@@ -808,10 +819,10 @@ function openWrite(bid,editId,opt){
   opt=opt||{};
   if(!guard())return;const m=me();if(!m){openWho(()=>openWrite(bid,editId,opt));return}
   const b=BK[bid];if(!b)return;
-  const ed0=editId?PS.find(p=>p.id===editId):null,mg=isMgr(),canLead=mg||b.presenter===m||(ed0&&ed0.type==='lead'),did=ed0?'e-'+ed0.id:'n-'+bid;
+  const ed0=editId?PS.find(p=>p.id===editId):null,mg=isMgr(),canLead=mg||b.presenter===m||(ed0&&ed0.type==='lead'),pick=opt.draft&&typeof opt.draft.html==='string'?opt.draft:null,did=pick&&pick.key?pick.key:ed0?'e-'+ed0.id:'n-'+bid;
   let type=opt.type&&has(TYPES,opt.type)&&(opt.type!=='lead'||canLead)?opt.type:ed0?ed0.type:suggest(b,m),selR=null,dirty=false,posted=false,tpl=false,dt=0,saved='',drafts={};
   const TB=[['bold','<b>가</b>','굵게'],['italic','<i>가</i>','기울임'],['underline','<u>가</u>','밑줄'],['strikeThrough','<s>가</s>','취소선'],['hl','<span class="hl">형광펜</span>','형광펜'],['c:#d93a27','<span class="c-red">빨강</span>','빨간 글자'],['c:#2a62d6','<span class="c-blue">파랑</span>','파란 글자'],['c:#1d8a5a','<span class="c-green">초록</span>','초록 글자'],['quote','“ 인용 ”','인용문'],['insertUnorderedList','• 목록','목록'],['insertOrderedList','1. 목록','번호 목록'],['center','가운데','가운데 정렬'],['insertHorizontalRule','― 구분선','구분선'],['removeFormat','서식 지우기','서식 지우기']];
-  showOv(`<h2>${esc(bt(b))}에 ${ed0?'쓴 글 고치기':'글쓰기'}</h2>${ed0&&ed0.member!==m?`<p class="sub">${esc(mName(ed0.member))} 님의 글을 매니저로 고치는 중이에요.</p>`:''}<div class="tchips" role="group" aria-label="글 종류" style="margin-top:8px">${TORDER.map(t=>`<button class="tc" data-t="${t}" aria-pressed="${t===type}"${t==='lead'&&!canLead?' disabled title="발제자만 쓸 수 있어요"':''}><i style="background:${TYPES[t][1]}"></i>${TYPES[t][0]}${t==='after'||t==='free'?' (선택)':''}</button>`).join('')}</div><p class="sub" id="wHint"></p><div class="dbar" id="wDb" hidden><span id="wDbT"></span><button type="button" class="xs" id="wDbX">지우고 새로 쓰기</button></div><div class="tb" role="toolbar" aria-label="서식"><select id="tbSize" aria-label="글자 크기"><option value="">크기</option><option value="2">작게</option><option value="3">보통</option><option value="5">크게</option><option value="6">아주 크게</option></select><select id="tbFont" aria-label="글꼴"><option value="">글꼴</option><option value="IBM Plex Sans KR">기본</option><option value="bc-serif">명조</option><option value="bc-pen">손글씨</option><option value="bc-round">동글</option><option value="bc-bold">굵은 제목</option></select>${TB.map(([c,l,t])=>`<button type="button" data-ec="${c}" title="${t}" aria-label="${t}">${l}</button>`).join('')}</div><div class="ed rt" id="wEd" contenteditable="true" role="textbox" aria-multiline="true" aria-label="글 내용"></div><div class="acts"><span class="grow"><span id="wCount"></span> <span id="wDs"></span></span><button class="ghost" id="wDrs" hidden>임시저장함</button><button class="ghost" id="wSave">임시저장</button><button class="ghost" data-close>취소</button><button class="pri" id="wGo">${ed0?'고치기':'올리기'}</button></div>`);
+  showOv(`<h2>${esc(bt(b))}에 ${ed0?'쓴 글 고치기':'글쓰기'}</h2>${ed0&&ed0.member!==m?`<p class="sub">${esc(mName(ed0.member))} 님의 글을 매니저로 고치는 중이에요.</p>`:''}<div class="tchips" role="group" aria-label="글 종류" style="margin-top:8px">${TORDER.map(t=>`<button class="tc" data-t="${t}" aria-pressed="${t===type}"${t==='lead'&&!canLead?' disabled title="발제자만 쓸 수 있어요"':''}><i style="background:${TYPES[t][1]}"></i>${TYPES[t][0]}${t==='after'||t==='free'?' (선택)':''}</button>`).join('')}</div><p class="sub" id="wHint"></p><div class="dbar" id="wDb" hidden><span id="wDbT"></span><button type="button" class="xs go" id="wDbL" hidden>불러오기</button><button type="button" class="xs" id="wDbX">지우고 새로 쓰기</button></div><div class="tb" role="toolbar" aria-label="서식"><select id="tbSize" aria-label="글자 크기"><option value="">크기</option><option value="2">작게</option><option value="3">보통</option><option value="5">크게</option><option value="6">아주 크게</option></select><select id="tbFont" aria-label="글꼴"><option value="">글꼴</option><option value="IBM Plex Sans KR">기본</option><option value="bc-serif">명조</option><option value="bc-pen">손글씨</option><option value="bc-round">동글</option><option value="bc-bold">굵은 제목</option></select>${TB.map(([c,l,t])=>`<button type="button" data-ec="${c}" title="${t}" aria-label="${t}">${l}</button>`).join('')}</div><div class="ed rt" id="wEd" contenteditable="true" role="textbox" aria-multiline="true" aria-label="글 내용"></div><div class="acts"><span class="grow"><span id="wCount"></span> <span id="wDs"></span></span><button class="ghost" id="wDrs" hidden>임시저장함</button><button class="ghost" id="wSave">임시저장</button><button class="ghost" data-close>취소</button><button class="pri" id="wGo">${ed0?'고치기':'올리기'}</button></div>`);
   const ed=$('#wEd'),fill=h=>ed.replaceChildren(...richBox(h).childNodes),orig=ed0?(ed0.html||textHtml(ed0.text)):'';
   fill(orig);
   try{document.execCommand('styleWithCSS',false,false);document.execCommand('defaultParagraphSeparator',false,'div')}catch(e){}
@@ -843,12 +854,18 @@ function openWrite(bid,editId,opt){
     x.addEventListener('click',e=>{if(e.detail===0)act(x)})});
   $('#tbSize').onchange=e=>{const v=e.target.value;e.target.value='';if(v)ex('fontSize',v)};
   $('#tbFont').onchange=e=>{const v=e.target.value;e.target.value='';if(v)ex('fontName',v)};
-  putTpl();upd();ed.focus();
-  DR.all().then(o=>{drafts=o||{};for(const k in drafts){const d=drafts[k];if(!d||!BK[d.book])delete drafts[k]}cnt();
-    const d=drafts[did];if(!d||dirty||!$('#wEd'))return;if(ed0&&(d.at||0)<(ed0.edited||ed0.created))return;
-    fill(d.html);tpl=false;saved=d.html;if(has(TYPES,d.type)&&(d.type!=='lead'||canLead))type=d.type;upd();
-    $('#wDbT').textContent='임시저장한 글을 불러왔어요 · '+ago(d.at||Date.now());$('#wDb').hidden=false}).catch(()=>{});
-  $('#wDbX').onclick=()=>{fill(orig);tpl=false;saved='';dirty=false;DR.del(did);delete drafts[did];cnt();$('#wDb').hidden=true;putTpl();upd();ed.focus()};
+  // 임시저장 글 채우기: 고른 글은 바로, 아니면 목록을 받아 와서. 이미 쓰기 시작했으면 '불러오기' 버튼만 보여 준다
+  let shown=null;
+  const loadDraft=d=>{fill(d.html);tpl=false;dirty=false;saved=richBox(ed.innerHTML).innerHTML;if(has(TYPES,d.type)&&(d.type!=='lead'||canLead))type=d.type;upd();
+    shown=d;$('#wDbT').textContent='임시저장한 글을 불러왔어요 · '+ago(d.at||Date.now());$('#wDbL').hidden=true;$('#wDbX').hidden=false;$('#wDb').hidden=false;
+    ed.focus();try{const r=document.createRange();r.selectNodeContents(ed);r.collapse(false);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}catch(e){}};
+  const offerDraft=d=>{shown=d;$('#wDbT').textContent='임시저장한 글이 있어요 · '+ago(d.at||Date.now());$('#wDbL').hidden=false;$('#wDbX').hidden=true;$('#wDb').hidden=false};
+  if(pick)loadDraft(pick);else{putTpl();upd();ed.focus()}
+  DR.all().then(o=>{drafts=o||{};for(const k in drafts){const d=drafts[k];if(!d||!BK[d.book])delete drafts[k]}if(pick&&!drafts[did])drafts[did]=pick;cnt();
+    const d=drafts[did];if(pick||!d||!$('#wEd'))return;if(ed0&&(d.at||0)<(ed0.edited||ed0.created))return;
+    if(dirty&&plain())offerDraft(d);else loadDraft(d)}).catch(()=>{});
+  $('#wDbL').onclick=()=>{if(shown)loadDraft(shown)};
+  $('#wDbX').onclick=()=>{fill(orig);tpl=false;saved='';dirty=false;shown=null;DR.del(did);delete drafts[did];cnt();$('#wDb').hidden=true;putTpl();upd();ed.focus()};
   $('#wSave').onclick=()=>keepDraft(true).then(ok=>toast(ok?'임시저장했어요. 나중에 이어 쓸 수 있어요':'저장할 내용이 아직 없어요'));
   $('#wDrs').onclick=()=>keepDraft().then(()=>{dirty=false;closeOv();openDrafts()});
   $$('.tc').forEach(x=>x.onclick=()=>{if(x.disabled)return;type=x.dataset.t;putTpl();upd();if(!tpl&&plain())touch()});
@@ -862,9 +879,10 @@ async function openDrafts(){
   if(!me())return;
   showOv(`<h2>임시저장함</h2><p class="sub">${authOn()&&!demo?'로그인한 기기 어디서든 이어 쓸 수 있어요.':'이 기기에 저장돼 있어요.'} 글을 올리면 임시저장한 글은 지워져요.</p><ul class="plist" id="drL"><li class="sub">불러오는 중…</li></ul><div class="acts"><button class="ghost" data-close>닫기</button></div>`);
   const draw=async()=>{const o=await DR.all(),ul=$('#drL');if(!ul)return;const ks=Object.keys(o).sort((a,c)=>(o[c].at||0)-(o[a].at||0));
-    ul.innerHTML=ks.map(k=>{const d=o[k],b=BK[d.book],t=TYPES[d.type]||TYPES.free,tx=richBox(d.html).textContent.trim();return `<li style="display:flex;gap:6px;align-items:stretch"><button data-dr="${esc(k)}" style="flex:1"${b?'':' disabled'}><span><span class="tag" style="background:${t[1]}">${t[0]}</span> ${esc(b?bt(b):'지워진 책')}${d.edit?' · 고치던 글':''}</span><span>${esc(cutTxt(tx||'(빈 글)',70))}</span><small>${esc(ago(d.at||0))} 저장</small></button><button class="xs danger" data-drx="${esc(k)}">지우기</button></li>`}).join('')||'<li class="sub">임시저장한 글이 없어요.</li>';
-    $$('#drL [data-dr]').forEach(x=>x.onclick=()=>{const d=o[x.dataset.dr];closeOv();openWrite(d.book,d.edit&&PM[d.edit]?d.edit:null,{type:d.type})});
-    $$('#drL [data-drx]').forEach(x=>x.onclick=async()=>{await DR.del(x.dataset.drx);draw()})};
+    ul.innerHTML=ks.map(k=>{const d=o[k],b=BK[d.book],t=TYPES[d.type]||TYPES.free,tx=richBox(d.html).textContent.trim();return `<li class="drw"><button class="fbtn" data-dr="${esc(k)}"${b?'':' disabled'}><span><span class="tag" style="background:${t[1]}">${t[0]}</span> ${esc(b?bt(b):'지워진 책')}${d.edit?' · 고치던 글':''}</span><span>${esc(cutTxt(tx||'(빈 글)',70))}</span><small>${esc(ago(d.at||0))} 저장</small></button><span class="dra"><button class="pri" data-dr="${esc(k)}"${b?'':' disabled'}>불러오기</button><button class="ghost" data-drx="${esc(k)}">지우기</button></span></li>`}).join('')||'<li class="sub">임시저장한 글이 없어요.</li>';
+    $$('#drL [data-dr]').forEach(x=>x.onclick=()=>{const k=x.dataset.dr,d=o[k];if(!d||!BK[d.book])return;closeOv();openWrite(d.book,d.edit&&PM[d.edit]?d.edit:null,{type:d.type,draft:{...d,key:k}})});
+    $$('#drL [data-drx]').forEach(x=>x.onclick=async()=>{if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='정말 지우기';x.classList.add('danger');setTimeout(()=>{if(x.isConnected){x.dataset.sure='';x.textContent='지우기';x.classList.remove('danger')}},3000);return}
+      await DR.del(x.dataset.drx);toast('임시저장한 글을 지웠어요');draw()})};
   draw();
 }
 function openRead(pid){
@@ -920,12 +938,13 @@ function openSetup(){
 function openSettings(){
   if(!isMgr()){openLogin();return}
   const r=conf(),ms=members(),pinOK=!demo&&!authOn()&&!(mode==='claude'&&ownerFlag!==null),ro=authOn()&&!demo;
-  showOv(`<h2>매니저 설정</h2><span class="lb">멤버 ${ms.length}명</span><ul class="mlist">${ms.map(m=>`<li><span style="flex:1">${esc(m.name)} <span class="pt" data-rb="${esc(m.id)}"></span></span>${ro?`<button class="xs" data-reset="${esc(m.id)}">PIN 초기화</button><button class="xs" data-role="${esc(m.id)}" hidden></button>`:''}${m.id===me()?'':`<button class="xs danger" data-mdel="${esc(m.id)}">빼기</button>`}</li>`).join('')||'<li style="color:var(--mu)">아직 멤버가 없어요.</li>'}</ul><div class="row" style="margin-top:8px"><input type="text" id="sNew" maxlength="12" placeholder="새 멤버 이름" aria-label="새 멤버 이름"><button class="ghost" id="sAdd">추가</button></div><span class="lb">점수 규칙 (받는 점수)</span><div class="grid2">${SCK.map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="0" max="30" value="${esc(r[k])}"></div>`).join('')}</div><span class="lb">글 규칙</span><div class="grid2">${WRK.map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="${k==='preDays'?1:0}" max="${k==='minChars'?3000:7}" value="${esc(r[k])}"></div>`).join('')}</div><label class="sw2" style="margin-top:6px"><span>먼저 내 사전글을 올려야 다른 사람 사전글·발제글이 보이게 하기<br><small style="color:var(--mu);font-size:13px">발제자는 언제나 볼 수 있고, 모임 날이 지나면 모두에게 공개돼요</small></span><input type="checkbox" id="rLock"${r.lock?' checked':''}></label>${pinOK?`<span class="lb">매니저 PIN</span><div class="row"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="새 PIN (바꿀 때만)" aria-label="새 매니저 PIN"><button class="ghost" id="lockMe">이 기기 잠그기</button></div>`:''}${ro?`<span class="lb">구글 드라이브 자동 저장</span><p class="sub" id="drvSt">확인 중…</p><div class="row" style="margin-top:6px"><input type="text" id="drvUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="구글 드라이브 연결 주소" autocomplete="off"><button class="ghost" id="drvGo">연결</button></div>`:''}<p class="sub" style="margin-top:14px">앱 버전 ${APP_VER} · 저장 위치: ${esc(store?store.label:'')}${demo?' · 지금은 예시 화면이라 저장되지 않고 PIN도 없어요. 진짜 매니저 PIN은 우리 모임 시작하기에서 만들어요.':''}</p><div class="acts"><button class="ghost" data-close>닫기</button><button class="pri" id="sGo">저장</button></div>`);
+  showOv(`<h2>매니저 설정</h2><span class="lb">멤버 ${ms.length}명</span><ul class="mlist">${ms.map(m=>`<li><span style="flex:1">${esc(m.name)} <span class="pt" data-rb="${esc(m.id)}"></span></span>${ro?`<button class="xs" data-reset="${esc(m.id)}">PIN 초기화</button><button class="xs" data-role="${esc(m.id)}" hidden></button>`:''}${m.id===me()?'':`<button class="xs danger" data-mdel="${esc(m.id)}">빼기</button>`}</li>`).join('')||'<li style="color:var(--mu)">아직 멤버가 없어요.</li>'}</ul><div class="row" style="margin-top:8px"><input type="text" id="sNew" maxlength="12" placeholder="새 멤버 이름" aria-label="새 멤버 이름"><button class="ghost" id="sAdd">추가</button></div><span class="lb">점수 규칙 (받는 점수)</span><div class="grid2">${SCK.map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="0" max="30" value="${esc(r[k])}"></div>`).join('')}</div><span class="lb">글 규칙</span><div class="grid2">${WRK.map(k=>`<div><label class="lb" for="r_${k}" style="margin-top:6px">${RL[k]}</label><input type="number" id="r_${k}" min="${k==='preDays'?1:0}" max="${k==='minChars'?3000:7}" value="${esc(r[k])}"></div>`).join('')}</div><label class="sw2" style="margin-top:6px"><span>먼저 내 사전글을 올려야 다른 사람 사전글·발제글이 보이게 하기<br><small style="color:var(--mu);font-size:13px">발제자는 언제나 볼 수 있고, 모임 날이 지나면 모두에게 공개돼요</small></span><input type="checkbox" id="rLock"${r.lock?' checked':''}></label>${pinOK?`<span class="lb">매니저 PIN</span><div class="row"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="새 PIN (바꿀 때만)" aria-label="새 매니저 PIN"><button class="ghost" id="lockMe">이 기기 잠그기</button></div>`:''}${ro?`<span class="lb">구글 드라이브 자동 저장</span><p class="sub" id="drvSt">확인 중…</p><p style="margin:4px 0 0"><a class="xs" id="drvLk" target="_blank" rel="noopener" hidden>드라이브 폴더 열기</a></p><div class="row" style="margin-top:6px"><input type="text" id="drvUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="구글 드라이브 연결 주소" autocomplete="off"><button class="ghost" id="drvGo">연결</button></div>`:''}<p class="sub" style="margin-top:14px">앱 버전 ${APP_VER} · 저장 위치: ${esc(store?store.label:'')}${demo?' · 지금은 예시 화면이라 저장되지 않고 PIN도 없어요. 진짜 매니저 PIN은 우리 모임 시작하기에서 만들어요.':''}</p><div class="acts"><button class="ghost" data-close>닫기</button><button class="pri" id="sGo">저장</button></div>`);
   if(ro)store.rpc('bc_roster',{p_token:SES.token}).then(rs=>{rs=rs||{};$$('[data-rb]').forEach(x=>{const a=rs[x.dataset.rb];x.textContent=a&&a.role==='manager'?'매니저':'';if(!a||!a.pin)x.textContent+=(x.textContent?' · ':'')+'PIN 없음'});$$('[data-role]').forEach(x=>{const a=rs[x.dataset.role];x.dataset.to=a&&a.role==='manager'?'member':'manager';x.textContent=x.dataset.to==='manager'?'매니저로':'멤버로';x.hidden=false})}).catch(()=>{});
   $$('[data-reset]').forEach(x=>x.onclick=()=>ask(mName(x.dataset.reset)+' 님의 PIN을 초기화할까요? 다음 로그인 때 새 PIN을 정하게 돼요.',async()=>{try{const r=await store.rpc('bc_admin',{p_token:SES.token,p_action:'reset_pin',p_member:x.dataset.reset});toast(r&&r.error?r.error:'PIN을 초기화했어요')}catch(e){toast('초기화하지 못했어요')}setTimeout(openSettings,0)},'초기화'));
   $$('[data-role]').forEach(x=>x.onclick=async()=>{try{const r=await store.rpc('bc_admin',{p_token:SES.token,p_action:x.dataset.to,p_member:x.dataset.role});toast(r&&r.error?r.error:(x.dataset.to==='manager'?'매니저로 지정했어요':'멤버로 바꿨어요'))}catch(e){toast('바꾸지 못했어요')}openSettings()});
   if(ro){const drv=()=>store.rpc('bc_drive_status',{p_token:SES.token}).then(r=>{const el=$('#drvSt');if(!el||!r)return;let last=null;try{last=r.last?JSON.parse(r.last):null}catch(e){}
-      el.textContent=!r.connected?'아직 연결 안 됨. Apps Script 웹 앱 주소를 붙여넣고 연결을 누르면, 지금까지의 글과 앞으로 올라오는 글이 드라이브 "둥둥 서재 글 모음" 폴더에 저장돼요.':'연결됨'+(last&&last.at?' · 마지막 저장 '+ago(last.at)+(last.ok?' ('+last.ok+'개)':'')+(last.error?' · 문제: '+last.error:''):' · 저장 준비 중')}).catch(()=>{});
+      const dl=$('#drvLk');if(dl&&DRV.root){dl.href=DRV.root;dl.hidden=false}
+      el.textContent=!r.connected?'아직 연결 안 됨. Apps Script 웹 앱 주소를 붙여넣고 연결을 누르면, 지금까지의 글과 앞으로 올라오는 글이 드라이브에 책마다 폴더로 나뉘어 저장돼요.':'연결됨'+(last&&last.at?' · 마지막 저장 '+ago(last.at)+(last.ok?' ('+last.ok+'개)':'')+(last.error?' · 문제: '+last.error:''):' · 저장 준비 중')}).catch(()=>{});
     drv();$('#drvGo').onclick=async()=>{const u=$('#drvUrl').value.trim();try{const r=await store.rpc('bc_set_drive',{p_token:SES.token,p_url:u});if(r&&r.error){toast(r.error);return}toast(u?'연결했어요. 지금까지 쓴 글을 드라이브로 보내는 중이에요':'드라이브 연결을 끊었어요');$('#drvUrl').value='';setTimeout(drv,1500);setTimeout(drv,12000)}catch(e){toast('연결하지 못했어요')}}}
   const addM=()=>{if(!mgrOnly())return;const n=$('#sNew').value.trim();if(!n){$('#sNew').focus();return}save('members',uid(),{name:n,joined:ymd(new Date()),created:Date.now()});openSettings();setTimeout(()=>{const x=$('#sNew');if(x)x.focus()},0)};
   $('#sAdd').onclick=addM;$('#sNew').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)addM()};
@@ -1191,6 +1210,7 @@ function makeDemo(){
   ].forEach(([id,title,author,kind,by,reason,vs],i)=>{T.cands[id]={title,author,kind,reason,by,created:Date.now()-(9-i)*36e5};vs.forEach(m=>T.cvotes[id+'_'+m]={cand:id,member:m,at:Date.now()-i*6e5})});
   [['p2','like',['m3','m5','m6']],['p2','q',['m2']],['p3','like',['m1','m5']],['p1','q',['m1','m2','m5']],['p6','like',['m1','m3']],['p14','like',['m1','m2','m3']],['p11','like',['m5']]].forEach(([p,k,ms])=>ms.forEach(m=>T.reacts[p+'_'+m+'_'+k]={post:p,member:m,kind:k,at:Date.now()-36e5}));
   T.files.f1={book:'b3',member:'m3',name:'아몬드 함께 읽을 부분.pdf',size:842000,url:'',created:Date.now()-5*36e5};
+  T.drive.main={root:'https://drive.google.com/drive/folders/demo-root',books:{b3:{folder:'https://drive.google.com/drive/folders/demo-b3',posts:'https://drive.google.com/drive/folders/demo-b3-posts',files:'https://drive.google.com/drive/folders/demo-b3-files'}}};
   T.members.m1.top4=['아몬드','데미안','어린 왕자','인연'];T.members.m2.top4=['인연','불편한 편의점','데미안',''];
   T.theme.main={...TDEF,motto:'이번 주도 끝까지 읽고 오기!',deco:'snow',by:'m2',at:Date.now()-3*36e5};
   T.notices.n1={text:'이번 주 모임은 수요일 저녁 7시, 학교 앞 카페 2층이에요. 늦으면 톡방에 미리 말해 주세요!',by:'m1',at:Date.now()-5*36e5};
@@ -1204,19 +1224,25 @@ function startReal(){demo=false;S=R;ls.set('bc-demo-off','1');ui.book=null;ui.fb
 }
 
 /* ---------- 임시저장: Supabase 로그인이면 서버(어느 기기서든), 아니면 이 기기 ---------- */
-const DR={mem:{},srv:true,
+const DR={mem:{},
   lkey(){return 'bc-drafts:'+(me()||'_')},
   lget(){let o={};try{o=JSON.parse(ls.get(this.lkey())||'{}')||{}}catch(e){}const old=ls.get('bc-draft');if(old){try{const x=JSON.parse(old);if(x&&x.b&&!o['n-'+x.b])o['n-'+x.b]={book:x.b,edit:'',type:'pre',html:String(x.h||''),at:Date.now()}}catch(e){}ls.set('bc-draft',null);this.lset(o)}return o},
   lset(o){ls.set(this.lkey(),JSON.stringify(o))},
+  srvOn(){return authOn()&&!!SES},
+  lput(id,d){const o=this.lget();o[id]=d;Object.keys(o).sort((a,b)=>(o[b].at||0)-(o[a].at||0)).slice(50).forEach(k=>delete o[k]);this.lset(o)},
   async all(){const m=me();if(!m)return {};if(demo)return {...(this.mem[m]||{})};
-    if(authOn()&&SES&&this.srv){try{const r=await store.rpc('bc_draft_list',{p_token:SES.token});if(Array.isArray(r)){const o={};r.forEach(x=>{if(x&&x.data&&typeof x.data==='object')o[x.id]={...x.data,at:+x.at||0}});return o}}catch(e){this.srv=false}}
-    return this.lget()},
+    const loc=this.lget();
+    if(this.srvOn()){try{const r=await store.rpc('bc_draft_list',{p_token:SES.token});if(Array.isArray(r)){const o={};r.forEach(x=>{if(x&&x.data&&typeof x.data==='object')o[x.id]={...x.data,at:+x.at||+x.data.at||0}});
+      // 서버가 안 될 때 이 기기에만 저장해 둔 글: 더 새것이면 보여 주고 서버로 올린다
+      let ch=false;for(const k in loc){const d=loc[k];if(!d||typeof d!=='object')continue;if(!o[k]||(d.at||0)>(o[k].at||0)){o[k]=d;store.rpc('bc_draft_save',{p_token:SES.token,p_id:k,p_data:d}).then(x=>{if(!(x&&x.error)){const l=this.lget();if(l[k]&&(l[k].at||0)<=(d.at||0)){delete l[k];this.lset(l)}}}).catch(()=>{})}else{delete loc[k];ch=true}}
+      if(ch)this.lset(loc);return o}}catch(e){}}
+    return loc},
   async put(id,d){const m=me();if(!m)return;d={...d,at:Date.now()};if(demo){(this.mem[m]=this.mem[m]||{})[id]=d;return}
-    if(authOn()&&SES&&this.srv){try{const r=await store.rpc('bc_draft_save',{p_token:SES.token,p_id:id,p_data:d});if(r&&r.error)toast(r.error);return}catch(e){this.srv=false}}
-    const o=this.lget();o[id]=d;Object.keys(o).sort((a,b)=>(o[b].at||0)-(o[a].at||0)).slice(50).forEach(k=>delete o[k]);this.lset(o)},
+    if(this.srvOn()){try{const r=await store.rpc('bc_draft_save',{p_token:SES.token,p_id:id,p_data:d});if(!(r&&r.error)){const l=this.lget();if(l[id]){delete l[id];this.lset(l)}return}}catch(e){}}
+    this.lput(id,d)},
   async del(id){const m=me();if(!m)return;if(demo){if(this.mem[m])delete this.mem[m][id];return}
-    if(authOn()&&SES&&this.srv){try{await store.rpc('bc_draft_del',{p_token:SES.token,p_id:id});return}catch(e){this.srv=false}}
-    const o=this.lget();delete o[id];this.lset(o)}};
+    const o=this.lget();if(o[id]){delete o[id];this.lset(o)}
+    if(this.srvOn()){try{await store.rpc('bc_draft_del',{p_token:SES.token,p_id:id})}catch(e){}}}};
 
 /* ---------- 이번 주 할 일 카드 ---------- */
 function drawWeek(){
@@ -1349,6 +1375,7 @@ function openQuote(text,bid){
 }
 
 /* ---------- 원문·자료: 올리면 서버(bc-files)가 드라이브에 저장하고 목록에 기록 ---------- */
+const drvUrl=(bid,slot)=>{const e=DRV.books[bid]||{};return (slot&&e[slot])||e.folder||DRV.root||''};
 async function fileApi(o){
   if(!SES)throw new Error('로그인한 뒤에 할 수 있어요');
   const fd=new FormData();fd.append('token',SES.token);for(const k in o)fd.append(k,o[k]);
@@ -1360,7 +1387,7 @@ async function fileApi(o){
 }
 function openFiles(bid){
   const b=BK[bid];if(!b)return;const live=authOn()&&!demo;
-  showOv(`<h2>${esc(bt(b))} 원문·자료</h2><p class="sub">읽을 원문이나 참고 자료를 올리는 곳이에요. 올린 파일은 구글 드라이브에도 저장되고, 눌러서 바로 열어 볼 수 있어요.</p><ul class="plist" id="fL"></ul><span class="lb">파일 올리기</span><p class="sub" style="margin:2px 0 0">PDF, 한글, 워드, 파워포인트, 엑셀, 이미지, 텍스트 · 10MB까지</p><div class="acts" style="justify-content:flex-start;margin-top:8px;align-items:center"><label class="ghost up">파일 고르기<input type="file" id="fIn" class="sr" accept=".pdf,.hwp,.hwpx,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.rtf,.epub,image/*"></label><span id="fSt" style="font-size:14px;color:var(--mu)"></span></div><div class="acts"><button class="ghost" data-close>닫기</button></div>`);
+  showOv(`<h2>${esc(bt(b))} 원문·자료</h2><p class="sub">읽을 원문이나 참고 자료를 올리는 곳이에요. 올린 파일은 구글 드라이브에도 저장되고, 눌러서 바로 열어 볼 수 있어요.</p><ul class="plist" id="fL"></ul>${drvUrl(bid,'files')?`<p style="margin:8px 0 0"><a class="xs" id="fDrv" href="${esc(drvUrl(bid,'files'))}" target="_blank" rel="noopener">구글 드라이브에서 ${DRV.books[bid]&&DRV.books[bid].files?'이 책 원문·자료 폴더':'폴더'} 열기</a></p>`:''}<span class="lb">파일 올리기</span><p class="sub" style="margin:2px 0 0">PDF, 한글, 워드, 파워포인트, 엑셀, 이미지, 텍스트 · 10MB까지</p><div class="acts" style="justify-content:flex-start;margin-top:8px;align-items:center"><label class="ghost up">파일 고르기<input type="file" id="fIn" class="sr" accept=".pdf,.hwp,.hwpx,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.rtf,.epub,image/*"></label><span id="fSt" style="font-size:14px;color:var(--mu)"></span></div><div class="acts"><button class="ghost" data-close>닫기</button></div>`);
   const draw=()=>{prep();const ul=$('#fL');if(!ul)return;const m=me(),mg=isMgr(),L=FS.filter(f=>f.book===bid);
     ul.innerHTML=L.map(f=>{const inner=`<span>${esc(f.name)}</span><small>${esc(mName(f.member))} · ${esc(fsz(f.size))} · ${esc(ago(f.created))}${f.url?' · 눌러서 열기':''}</small>`;return `<li style="display:flex;gap:6px;align-items:stretch">${f.url?`<a class="fbtn" style="flex:1" href="${esc(f.url)}" target="_blank" rel="noopener">${inner}</a>`:`<span class="fbtn" style="flex:1">${inner}</span>`}${live&&(f.member===m||mg)?`<button class="xs danger" data-fx="${esc(f.id)}">지우기</button>`:''}</li>`}).join('')||'<li class="sub">아직 올린 파일이 없어요.</li>';
     $$('#fL [data-fx]').forEach(x=>x.onclick=()=>ask('이 파일을 지울까요? 드라이브에서도 휴지통으로 옮겨져요.',async()=>{try{await fileApi({op:'delete',id:x.dataset.fx});toast('지웠어요')}catch(e){toast(e.message)}openFiles(bid)},'지우기'))};

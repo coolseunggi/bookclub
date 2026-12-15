@@ -150,6 +150,48 @@ const escH = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "
 const inline = (h: string) => h
   .replace(/class="([^"]*)"/g, (_m, c: string) => `style="${c.split(/\s+/).map((k) => STYLE[k] || "").filter(Boolean).join(";")}"`)
   .replace(/<blockquote>/g, '<blockquote style="border-left:4px solid #2944c4;margin:8px 0;padding:2px 12px;color:#555">');
+// 드라이브 폴더: 둥둥서재 / "2026-12-03 공간의 시학" / 글 · 원문·자료
+const bookSeg = (bid: string, b: any) => ({ key: `b_${bid}`, name: `${b?.date ? b.date + " " : ""}${String(b?.title ?? "책").slice(0, 60)}`.trim() });
+const SUB = { posts: { key: "posts", name: "글" }, files: { key: "files", name: "원문·자료" } };
+const bookPaths = (bid: string, b: any) => [[bookSeg(bid, b), SUB.posts], [bookSeg(bid, b), SUB.files]];
+// Apps Script가 알려 준 폴더 주소를 bc_docs('drive','main')에 모아 둬요. 사이트의 '드라이브' 버튼이 이걸 읽어요.
+async function saveFolders(f: any) {
+  if (!f || typeof f !== "object") return;
+  const cur = ((await sql`select data from public.bc_docs where col = 'drive' and id = 'main'`) as any[])[0]?.data || {};
+  const books: Record<string, any> = { ...(cur.books || {}) };
+  let root = typeof cur.root === "string" ? cur.root : "", n = 0;
+  for (const [k, url] of Object.entries(f)) {
+    if (typeof url !== "string" || !/^https:\/\/drive\.google\.com\//.test(url)) continue;
+    if (k === "root") { if (root !== url) { root = url; n++; } continue; }
+    const m = k.match(/^b_([A-Za-z0-9_-]+)(?:\/(posts|files))?$/);
+    if (!m) continue;
+    const e = books[m[1]] = { ...(books[m[1]] || {}) }, slot = m[2] || "folder";
+    if (e[slot] !== url) { e[slot] = url; n++; }
+  }
+  if (!n) return;
+  const data = { root, books, at: Date.now() };
+  await sql`insert into public.bc_docs (col, id, data, updated_at) values ('drive', 'main', ${sql.json(data)}, now())
+    on conflict (col, id) do update set data = excluded.data, updated_at = now()`;
+}
+async function script(body: Record<string, unknown>) {
+  const c = await conf();
+  if (!c.drive_url) return null;
+  const r = await fetch(c.drive_url, {
+    method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ secret: c.drive_secret, ...body }),
+  });
+  const t = await r.text();
+  let j: any = null;
+  try { j = JSON.parse(t); } catch (_) { j = { ok: false, error: `HTTP ${r.status}: ${t.slice(0, 140)}` }; }
+  if (j?.folders) await saveFolders(j.folders);
+  return j;
+}
+async function driveFolders(bids?: string[]) {
+  const books = await docs("books");
+  const paths = Object.entries(books).filter(([id]) => !bids || bids.includes(id)).flatMap(([id, b]) => bookPaths(id, b));
+  if (!paths.length) return null;
+  return script({ op: "folders", paths });
+}
 function driveItem(id: string, p: any, books: Record<string, any>, members: Record<string, any>) {
   const b = books[p.book], w = new Date((Number(p.created) || Date.now()) + KST);
   const date = `${w.getUTCFullYear()}-${String(w.getUTCMonth() + 1).padStart(2, "0")}-${String(w.getUTCDate()).padStart(2, "0")}`;
@@ -158,7 +200,7 @@ function driveItem(id: string, p: any, books: Record<string, any>, members: Reco
     ? inline(p.html)
     : String(p.text ?? "").split(/\n/).map((l) => `<p>${escH(l) || "&nbsp;"}</p>`).join("");
   return {
-    id, name: `[${b?.title ?? "책"}] ${date} ${type} - ${author}`,
+    id, name: `[${b?.title ?? "책"}] ${date} ${type} - ${author}`, path: b ? [bookSeg(p.book, b), SUB.posts] : undefined,
     html: `<html><head><meta charset="utf-8"></head><body><h2>${escH(title(b))} · ${escH(type)}</h2><p style="color:#777">${escH(author)} · ${date}${p.edited ? " · 고침" : ""}</p><hr>${body}</body></html>`,
   };
 }
@@ -168,14 +210,8 @@ async function drive(items: any[]) {
   let ok = 0, err = "";
   for (let i = 0; i < items.length; i += 15) {
     try {
-      const r = await fetch(c.drive_url, {
-        method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ secret: c.drive_secret, items: items.slice(i, i + 15) }),
-      });
-      const t = await r.text();
-      let j: any = null;
-      try { j = JSON.parse(t); } catch (_) { /* not json */ }
-      if (j?.ok) ok += Number(j.n) || 0; else err = j?.error || `HTTP ${r.status}: ${t.slice(0, 140)}`;
+      const j = await script({ items: items.slice(i, i + 15) });
+      if (j?.ok) ok += Number(j.n) || 0; else err = j?.error || "드라이브 응답 없음";
     } catch (e) { err = String(e); }
   }
   const last = JSON.stringify({ at: Date.now(), ok, error: err });
@@ -187,7 +223,11 @@ async function drivePost(ev: any) {
   return drive([driveItem(ev.id, ev.data, books, members)]);
 }
 async function driveSync() {
-  const [books, members, posts] = await Promise.all([docs("books"), docs("members"), docs("posts")]);
+  const [books, members, posts, files] = await Promise.all([docs("books"), docs("members"), docs("posts"), docs("files")]);
+  // 1) 책마다 폴더(글, 원문·자료) 만들기  2) 예전에 올린 파일을 책 폴더로 옮기기  3) 글 문서를 책 폴더로 저장·옮기기
+  try { await driveFolders(); } catch (e) { console.error("drive folders", e); }
+  const place = Object.values(files).filter((f: any) => f?.drive && books[f.book]).map((f: any) => ({ id: f.drive, path: [bookSeg(f.book, books[f.book]), SUB.files] }));
+  try { await script({ op: "place", items: place }); } catch (e) { console.error("drive place", e); }
   return drive(Object.entries(posts).map(([id, p]) => driveItem(id, p, books, members)));
 }
 
@@ -255,6 +295,13 @@ Deno.serve(async (req) => {
     }
     if (ev.col === "posts" && (ev.op === "INSERT" || ev.op === "UPDATE") && c.drive_url) {
       EdgeRuntime.waitUntil(drivePost(ev).catch((e) => console.error("drive post", e)));
+    }
+    if (ev.col === "books" && (ev.op === "INSERT" || ev.op === "UPDATE") && c.drive_url && ev.id) {
+      // 새 책이면 폴더를 바로 만들고, 제목·날짜가 바뀌면 폴더 이름도 맞춰요
+      const o = ev.old || {}, d = ev.data || {};
+      if (ev.op === "INSERT" || o.title !== d.title || o.date !== d.date) {
+        EdgeRuntime.waitUntil(driveFolders([String(ev.id)]).catch((e) => console.error("drive folders", e)));
+      }
     }
     const sent = ev.op === "CRON" ? await reminders() : ev.op === "TEST" ? await send(
       (await subs()).filter((s) => (!ev.member || s.member === ev.member) && (!ev.endpoint || s.endpoint === ev.endpoint)),
